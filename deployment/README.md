@@ -1,0 +1,53 @@
+# 在另一台电脑运行 GD-STAR
+
+完整文件说明、架构和团队整合边界见 [根 README](../README.md)。从 GitHub 克隆或下载源码 ZIP 后，先运行 `python3 deployment/fetch_data.py` 恢复 Release 数据，再用 `--check` 验证；已拿到完整功能文件夹则直接检查。
+
+这是仅保留运行功能的交付包：公司主页、商品目录与详情、搜索筛选、中俄英切换、手机适配、询价草稿、PIM 媒体管理、独立图库，以及 ERPNext / Catalog API 的连接与维护工具。包含 5,350 件现行商品，原 SKU 与网页 ID 保留。
+
+目录只保留：
+
+- 根 HTML 与 `assets/`、`css/`、`js/`：现有网站和动画。
+- `autoparts_erp_project/catalog/`：实际使用的 API、PIM、询价服务模块。
+- `real_parts/`：现行主档、有效图库、运行工具及对应原始来源；其中少量 `phase*/` 路径仅用于保留主档正在引用的原件，不含历史过程报告。
+- `deployment/`：首次部署、启动、停止与媒体后台入口。
+- `maintenance/`：商品校验、增量更新、回滚和图库发布。
+
+不含海报、PPT、过程报告、验收截图、旧备份或原电脑的账号密钥。运行产生的日志和恢复记录由接收方本机保存。当前保留原系统的数据边界：企业售价、成本和库存未知，支持资料展示与询价；参考照片有标识，技术图与商品实拍分别处理。
+
+需要 Docker Desktop（已启动，或 Linux Docker Compose）、Python 3.11–3.13。支持 macOS、Linux；Windows 使用 WSL2。首次需要联网下载 ERPNext 镜像和两个 Python 依赖，建议为 Docker 分配至少 8 GB 内存。现有 ERP 不会被复用或覆盖。
+
+在交付包根目录运行：
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r deployment/requirements.txt
+.venv/bin/python deployment/manage.py install
+```
+
+首次安装会创建独立的真实 ERPNext 站点，按 `real_parts/data/master.sqlite` 导入全部已核验商品身份，并保留原 SKU、网页 ID、件号与版本哈希。不会导入原电脑的 ERP 用户、交易、库存、价格或浏览会话。PIM 商品资料和图库保留；管理密钥重新生成。
+
+- 网站：<http://localhost:8091/products.html>
+- ERPNext：<http://localhost:8082>，用户名 `Administrator`。新密码保存在本机 `deployment/state/private.json` 的 `admin_password`；不要把该文件发给别人。
+- PIM：运行 `.venv/bin/python deployment/manage.py pim`，自动打开本机管理入口。
+
+端口已被占用时，程序会停止并保留原服务。可在首次安装时指定新端口：
+
+```sh
+.venv/bin/python deployment/manage.py install --erp-port 18082 --web-port 18091
+```
+
+以后开关服务：
+
+```sh
+.venv/bin/python deployment/manage.py start
+.venv/bin/python deployment/manage.py status
+.venv/bin/python deployment/manage.py stop
+```
+
+再次 `install` 会复用本次部署，不重复导入。首次中断后可重跑相同命令；已导入且完全一致的商品跳过，冲突停止。`stop` 保留数据库卷。
+
+`deployment/state/` 是接收方自己的运行数据：新密钥、PIM、Catalog、询价记录、日志和配置。它不属于源码交付包。配置中的绝对路径均在本机首次生成，交付源码不包含原电脑路径或密钥。后续维护使用 `--config deployment/state/catalog.json`；商品更新应走随包维护工具，不手工改数据库。
+
+部署使用 ERPNext 16.52.1 / Frappe 16.53.0 的已核对镜像、MariaDB 11.8、Redis 8.6。API 继续使用原来的真实适配器和独立图库。若需要 PIM 上传校验视频，还需在主机安装 `ffprobe`（FFmpeg）；已有网站视频播放不依赖该工具。
+
+当前仅绑定本机地址。正式公网运营还需要企业自身的域名、TLS、备份、访问管理和真实报价/供货数据；这里不自动发布到公网。

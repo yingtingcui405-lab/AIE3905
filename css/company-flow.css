@@ -1,0 +1,12 @@
+/* Company-only optical route; all pointer and keyboard interaction remains with the real page. */
+body[data-page=company] .company-flow-layer{position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;contain:strict}
+body[data-page=company].company-flow-ready .mechanics-axis-trace{display:none}
+body[data-page=company].company-flow-ready .lab-flow{border-left-color:transparent}
+body[data-page=company].company-flow-ready .lab-flow li:before{display:none}
+body[data-page=company].company-flow-ready .service summary,body[data-page=company].company-flow-ready .lab-flow li,body[data-page=company].company-flow-ready .faq-item summary{transition:color .22s,border-color .22s,text-shadow .22s}
+body[data-page=company].company-flow-ready .service summary.is-flow-active .service-index,body[data-page=company].company-flow-ready .lab-flow li.is-flow-active b{color:#ffb787;text-shadow:0 0 18px #ed79393b}
+body[data-page=company].company-flow-ready .faq-item summary.is-flow-active{color:#9c4828}
+body[data-page=company].company-flow-ready .contact-circle{box-shadow:0 0 calc(28px + var(--flow-arrival,0)*50px) #ef783345,inset 0 0 24px #ffb48122}
+/* This is now a soft reading mask, not the former decorative ellipse. */
+body[data-page=company].company-flow-ready .contact-band:before{opacity:1}
+@media(prefers-reduced-motion:reduce){body[data-page=company].company-flow-ready .service summary,body[data-page=company].company-flow-ready .lab-flow li,body[data-page=company].company-flow-ready .faq-item summary{transition:none}}

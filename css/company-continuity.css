@@ -1,0 +1,40 @@
+/* A continuous rim, light rail and warehouse frame. Company scene assets only. */
+body.company-cinema .company-continuity-layer{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;contain:strict}
+body.company-cinema .warehouse-match-frame{position:fixed;pointer-events:none;z-index:4;overflow:hidden;visibility:hidden;will-change:transform,width,height;box-shadow:0 0 0 1px #d0ddd22a}
+body.company-cinema .warehouse-match-frame img{width:100%;height:100%;display:block;object-fit:cover;object-position:50% 50%;filter:brightness(.72)}
+body.company-cinema .warehouse-match-frame:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#07131145,transparent 48%,#07131180)}
+body.company-cinema .history-card[data-history-card="0"] img{transform:none;object-position:50% 50%;filter:brightness(.72)}
+body.company-cinema .history-card[data-history-card="0"]{transform:none}
+body.company-cinema .range-section,body.company-cinema .source-archive,body.company-cinema .faq-section,body.company-cinema .contact-band{background:transparent;border-color:transparent}
+body.company-cinema .range-section{isolation:isolate;overflow:visible}
+body.company-cinema .range-section:before,body.company-cinema .source-archive:before,body.company-cinema .faq-section:before{content:'';position:absolute;inset:-80px 0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,transparent,#d0d7ddbd 18%,#dde2e5d4 80%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+body.company-cinema .range-heading{position:relative;background:radial-gradient(ellipse at 25% 55%,#d9dfe4db,transparent 75%)}
+body.company-cinema .range-tabs{position:relative;background:linear-gradient(115deg,#edf1f2b8,#bfc9d08a 52%,#e7ecefb8);border-top:1px solid #f8fbffb0;box-shadow:0 1px 0 #2b39421a,inset 0 1px 0 #fff4}
+body.company-cinema .range-copy{position:relative;background:linear-gradient(90deg,#d8dfe4c9,#d8dfe48a,transparent);padding:20px 24px 20px 0}
+body.company-cinema .range-panel{position:relative;z-index:4}
+body.company-cinema .range-visual{border-color:#dfe7ed;box-shadow:0 1px 0 #ffffffd9,0 18px 40px #111c282b,0 0 0 5px #8998a11a}
+body.company-cinema .source-archive,body.company-cinema .faq-section{position:relative;isolation:isolate}
+body.company-cinema .source-archive .expanded-heading{background:linear-gradient(110deg,#d9e0e5ed,#d9e0e566);border-color:#c68b5c}
+body.company-cinema .faq-section .faq-heading,body.company-cinema .faq-section .faq-list{background:radial-gradient(ellipse,#e2e7ecea,#e2e7ec88 75%,transparent)}
+body.company-cinema .contact-band:before{border:0;inset:0;transform:none;border-radius:0;width:auto;height:auto;background:radial-gradient(ellipse at 28% 55%,#0d151df2,#17222dc4 60%,transparent);mask-image:linear-gradient(180deg,transparent,#000 95px,#000 calc(100% - 55px),transparent);z-index:-1}
+body.company-cinema .contact-band{isolation:isolate}
+body.company-cinema .hero-content:before{content:'';position:absolute;inset:-35px -75px -35px -35px;background:radial-gradient(ellipse at 25% 50%,#070e0d75,transparent 75%);z-index:-1;pointer-events:none}
+body.company-cinema .hero-description{color:#e3e9e2;text-shadow:0 1px 10px #000c}
+body.company-cinema .showroom-far-wall{opacity:.78}
+body.company-cinema .showroom-far-wall i{border-left-color:#a6c3ac66;border-top-color:#a6c3ac50;background:repeating-linear-gradient(0deg,transparent 0,transparent 29%,#92a48e55 29.2%,#92a48e55 29.6%,transparent 29.9%)}
+body.company-cinema .showroom-floor{opacity:1;background:repeating-linear-gradient(0deg,transparent 0 55px,#c5d6bd30 56px 57px),repeating-linear-gradient(90deg,transparent 0 105px,#c5d6bd30 106px 107px)}
+body.company-cinema .showroom-near-frame{opacity:.88}
+body.company-cinema .showroom-near-frame i{width:10%;border-left:2px solid #dbdacb5a;border-right:2px solid #fb895965;box-shadow:24px 0 55px #0008,inset -9px 0 14px #080c09}
+body.company-cinema .showroom-light-rail{height:2px;box-shadow:0 0 24px #ff956e80,0 0 3px #ffdc9bbb}
+@media(max-width:800px){
+ body.company-cinema .hero-content:before{inset:-35px -6vw -72px;background:linear-gradient(90deg,#07100eef,#07100ebd 65%,#07100e14);mask-image:linear-gradient(180deg,transparent,#000 9%,#000 70%,transparent);border-radius:0 0 90px 0}
+ body.company-cinema .hero-content{isolation:isolate}
+ body.company-cinema .hero-content h1{position:relative;text-shadow:0 2px 18px #000c}
+ body.company-cinema .hero-content h1 .accent{color:#ff754d}
+ body.company-cinema .hero-description{font-size:14px;color:#f0f2e9;max-width:92%;line-height:1.7}
+ body.company-cinema .showroom-far-wall{opacity:.65}
+ body.company-cinema .showroom-near-frame{opacity:.6}
+ body.company-cinema .range-copy{padding:15px 0}
+ body.company-cinema .range-section:before,body.company-cinema .source-archive:before,body.company-cinema .faq-section:before{inset:-60px 0}
+}
+@media(prefers-reduced-motion:reduce){body.company-cinema .warehouse-match-frame{display:none}body.company-cinema .company-continuity-layer{will-change:auto}}

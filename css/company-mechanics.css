@@ -1,0 +1,53 @@
+/* A single pinned stage joins particle geometry to the physical concept assembly. */
+body[data-page="company"] .mechanics-chapters{position:relative;isolation:isolate;background:transparent;color:#eef3ed;--mechanics-axis:0}
+body[data-page="company"] .mechanics-scene-layer{position:sticky;top:0;height:100svh;min-height:680px;margin-bottom:-100svh;z-index:1;pointer-events:none;overflow:hidden;background:radial-gradient(ellipse at 69% 51%,#37423840,transparent 59%)}
+body[data-page="company"] .mechanics-scene-layer #universe-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;transition:none}
+body[data-page="company"] .mechanics-scene-layer .engineering-stage{position:absolute;inset:0;width:100%;height:100%;z-index:2;opacity:0;pointer-events:none;transform:none}
+body[data-page="company"] .mechanics-scene-layer .engineering-stage canvas{width:100%;height:100%;touch-action:pan-y}
+body[data-page="company"] .mechanics-chapters>.universe,body[data-page="company"] .mechanics-chapters>.engineering{position:relative;z-index:2;background:transparent;isolation:auto;pointer-events:none}
+body[data-page="company"] .mechanics-chapters>.universe{height:420svh;min-height:0}
+body[data-page="company"] .mechanics-chapters>.engineering{height:265svh;min-height:0;margin-top:-100svh}
+body[data-page="company"] .mechanics-chapters .universe-sticky,body[data-page="company"] .mechanics-chapters .engineering-sticky{position:sticky;top:0;height:100svh;min-height:680px;overflow:visible;background:transparent;pointer-events:none}
+body[data-page="company"] .mechanics-chapters .universe-grid,body[data-page="company"] .mechanics-chapters .engineering-ambient{display:none}
+body[data-page="company"] .mechanics-chapters :is(button,a,.engineering-copy,.universe-readout,.universe-heading){pointer-events:auto}
+body[data-page="company"] .mechanics-chapters .universe-heading{left:var(--pad);top:calc(var(--header) + 40px);max-width:45%;opacity:var(--particle-heading-opacity,1)}
+body[data-page="company"] .mechanics-chapters .universe-heading h2{font-size:clamp(34px,3.7vw,60px);line-height:1.15}
+body[data-page="company"] .mechanics-chapters .universe-readout{left:var(--pad);right:auto;top:45%;width:29%;max-width:390px;opacity:var(--particle-heading-opacity,1)}
+body[data-page="company"] .mechanics-chapters .universe-panel p{font-size:15px;line-height:1.75}
+body[data-page="company"] .mechanics-chapters .universe-note{opacity:var(--particle-heading-opacity,1)}
+body[data-page="company"] .mechanics-chapters .universe-controls{opacity:var(--particle-controls-opacity,1);bottom:75px;width:73%;left:var(--pad)}
+body[data-page="company"] .mechanics-chapters .engineering-sticky>:not(.engineering-ambient){transform:translateY(var(--mechanics-copy-y,0px));opacity:var(--mechanics-copy-opacity,1)}
+body[data-page="company"] .mechanics-chapters .engineering-copy{padding:calc(var(--header) + 12vh) 0 0 var(--pad);width:36%}
+body[data-page="company"] .mechanics-chapters .engineering-copy h2{font-size:clamp(35px,3.9vw,65px);line-height:1.12}
+body[data-page="company"] .mechanics-chapters .engineering-copy p{font-size:15px;line-height:1.8;max-width:340px;color:#b4c0b1}
+body[data-page="company"] .mechanics-chapters .engineering-copy button{font-size:13px}
+body[data-page="company"] .mechanics-chapters .engineering-bottom{font-size:11px;color:#a2ae9c}
+body[data-page="company"] .mechanics-axis-trace{display:none}
+body[data-page="company"] .mechanics-scene-layer .engineering-fallback{width:65%;right:0;opacity:.82;object-fit:contain}
+@media(max-width:800px){
+body[data-page="company"] .mechanics-scene-layer{min-height:0}
+body[data-page="company"] .mechanics-chapters>.universe{height:350svh}
+body[data-page="company"] .mechanics-chapters>.engineering{height:230svh}
+body[data-page="company"] .mechanics-chapters .universe-sticky,body[data-page="company"] .mechanics-chapters .engineering-sticky{height:100svh;min-height:0}
+body[data-page="company"] .mechanics-chapters .universe-heading{top:calc(var(--header) + 22px);max-width:87%}
+body[data-page="company"] .mechanics-chapters .universe-heading h2{font-size:32px;line-height:1.13;margin-top:13px}
+body[data-page="company"] .mechanics-chapters .universe-readout{top:auto;bottom:130px;left:6%;width:88%;max-width:none}
+body[data-page="company"] .mechanics-chapters .universe-panel h3{font-size:20px;margin:8px 0}
+body[data-page="company"] .mechanics-chapters .universe-panel p{font-size:13px;line-height:1.55;margin:0}
+body[data-page="company"] .mechanics-chapters .universe-controls{bottom:57px;left:6%;width:88%;gap:12px}
+body[data-page="company"] .mechanics-chapters .universe-controls button{font-size:11px;white-space:normal;line-height:1.25}
+body[data-page="company"] .mechanics-chapters .universe-note{bottom:14px;max-width:88%;font-size:9px;line-height:1.35}
+body[data-page="company"] .mechanics-chapters .engineering-top{top:calc(var(--header) + 18px)}
+body[data-page="company"] .mechanics-chapters .engineering-copy{padding-top:calc(var(--header) + 59px);width:92%}
+body[data-page="company"] .mechanics-chapters .engineering-copy h2{font-size:31px;line-height:1.09}
+body[data-page="company"] .mechanics-chapters .engineering-copy p{font-size:13px;line-height:1.55;margin:13px 0;max-width:90%}
+body[data-page="company"] .mechanics-chapters .engineering-copy button{font-size:12px;min-height:40px}
+body[data-page="company"] .mechanics-chapters .scene-hint{font-size:10px;margin-top:10px}
+body[data-page="company"] .mechanics-chapters .engineering-bottom{bottom:18px;font-size:10px}
+body[data-page="company"] .mechanics-axis-trace{top:65%}
+body[data-page="company"] .mechanics-scene-layer .engineering-fallback{top:38%;width:100%;height:52%}
+}
+@media(prefers-reduced-motion:reduce){body[data-page="company"] .mechanics-chapters>.engineering{margin-top:0}body[data-page="company"] .mechanics-chapters>.universe,body[data-page="company"] .mechanics-chapters>.engineering{height:105svh;min-height:850px}}
+.motion-paused body[data-page="company"] .mechanics-chapters>.universe,.motion-paused body[data-page="company"] .mechanics-chapters>.engineering{height:105svh;min-height:850px}
+
+.motion-paused body[data-page="company"] .mechanics-chapters>.engineering{margin-top:0}

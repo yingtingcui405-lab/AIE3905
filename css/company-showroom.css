@@ -1,0 +1,98 @@
+/* Company-only continuous showroom: distant architecture, moving presentation wall, near framing. */
+body[data-page="company"] .brand-showroom{height:410vh;color:#f1f4ef;background:transparent}
+body[data-page="company"] .brand-showroom-sticky{isolation:isolate;min-height:700px;background:linear-gradient(180deg,#101713dd,#10171335 35%,#10171392)}
+body[data-page="company"] .showroom-room{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;perspective:1000px;background:radial-gradient(ellipse at 72% 42%,#3a51404d,transparent 70%)}
+.showroom-far-wall{position:absolute;inset:7% -22% 18%;display:grid;grid-template-columns:repeat(6,1fr);gap:60px;transform:translateX(var(--showroom-far-x,0px)) rotateY(var(--showroom-camera-angle,0deg));transform-origin:70% 50%;opacity:.5}
+.showroom-far-wall i{display:block;position:relative;border-left:2px solid #94a49130;border-right:2px solid #94a49122;border-top:1px solid #a9b5a22a;box-shadow:inset 12px 0 36px #0003;background:repeating-linear-gradient(0deg,transparent 0,transparent 29%,#92a48e35 29.2%,#92a48e35 29.4%,transparent 29.7%)}
+.showroom-far-wall i::after{content:"";position:absolute;inset:11% 13%;background:repeating-linear-gradient(90deg,#09110d44 0 26%,transparent 26% 33%);border-top:1px solid #dce5d312;transform:skewY(-3deg)}
+.showroom-floor{position:absolute;inset:52% -55% -51%;transform-origin:50% 0;transform:perspective(600px) rotateX(55deg) translateX(var(--showroom-floor-x,0px));background:repeating-linear-gradient(0deg,transparent 0 55px,#c5d6bd16 56px 57px),repeating-linear-gradient(90deg,transparent 0 105px,#c5d6bd1a 106px 107px);mask-image:linear-gradient(180deg,transparent,#000 30%,#000 65%,transparent);opacity:.8}
+.showroom-light-rail{position:absolute;top:19%;left:-24%;width:160%;height:1px;transform:translateX(var(--showroom-floor-x,0px)) rotate(-7deg);background:linear-gradient(90deg,transparent 10%,#ff62379c 27%,#ffd4a9a3 45%,#d1e5cc33 70%,transparent);box-shadow:0 0 32px #f34a2560,0 0 3px #ffaf6c80}
+.showroom-near-frame{position:absolute;inset:-30% -40% -20%;transform:translateX(var(--showroom-near-x,0px)) rotateY(var(--showroom-camera-angle,0deg));display:flex;justify-content:space-between;gap:65%;opacity:.62}
+.showroom-near-frame i{display:block;width:8%;border-left:1px solid #cee0c924;border-right:1px solid #f56a3a33;background:linear-gradient(90deg,#08110bbb,#283c2f80 46%,#08110be6);box-shadow:25px 0 70px #0003;transform:rotate(12deg)}
+.showroom-exit-glow{position:absolute;inset:0;background:linear-gradient(135deg,transparent,#d9dfd522);opacity:var(--showroom-exit,0)}
+body[data-page="company"] .showroom-head{z-index:5;top:clamp(108px,15vh,160px);width:32%;padding-right:16px}
+body[data-page="company"] .showroom-head::before{content:"";position:absolute;inset:-30px -36px -130px -50px;background:radial-gradient(ellipse at 28% 45%,#101713ed 0,#101713cc 40%,transparent 75%);z-index:-1;pointer-events:none}
+body[data-page="company"] .showroom-head h2{font-size:clamp(35px,3.9vw,62px);margin:20px 0;line-height:1.12}
+body[data-page="company"] .showroom-description{font-size:14px;line-height:1.75;color:#bac6b7}
+body[data-page="company"] .showroom-modes{top:auto;bottom:22%;width:29%;z-index:6;gap:0 20px}
+body[data-page="company"] .showroom-modes button{font-size:13px;color:#bbc7b5;padding:15px 0;line-height:1.4}
+body[data-page="company"] .showroom-modes b{font-size:11px;color:#8b9d83}
+body[data-page="company"] .brand-stage{z-index:2;right:-7%;top:27%;width:77%;height:49%;perspective:1050px;overflow:visible;isolation:auto;mask-image:linear-gradient(90deg,transparent,#000 11%,#000 92%,transparent)}
+body[data-page="company"] .brand-carousel{transform-style:preserve-3d}
+body[data-page="company"] .showroom-group{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform,opacity}
+body[data-page="company"] .brand-panel{width:248px;height:298px;margin:-149px 0 0 -124px;border:1px solid #dce6d5;border-radius:3px;background:linear-gradient(145deg,#fff 0%,#e5eae0 58%,#aab7a3 100%);box-shadow:0 28px 50px #0008,inset 0 2px 0 #fff,inset 0 -3px 0 #74836b33;gap:26px}
+body[data-page="company"] .brand-panel::before{inset:0;width:auto;height:4px;border:0;background:linear-gradient(90deg,#6b7d65,#eef3e9 44%,#a1b395 72%,#f76737)}
+body[data-page="company"] .brand-panel::after{width:calc(100% - 28px);height:1px;bottom:48px;right:14px;border:0;background:linear-gradient(90deg,transparent,#677a5b3f,transparent)}
+body[data-page="company"] .brand-panel>span{font-size:14px;font-weight:600}
+body[data-page="company"] .brand-panel img,body[data-page="company"] .brand-panel svg{width:172px;height:164px;filter:grayscale(.7);transition:filter .3s}
+body[data-page="company"] .brand-panel[aria-current=true]{border-color:#ecac82;box-shadow:0 30px 60px #0009,inset 0 2px 0 #fff,0 0 35px #ef673419}
+body[data-page="company"] .brand-panel[aria-current=true] img,body[data-page="company"] .brand-panel[aria-current=true] svg{filter:none}
+body[data-page="company"] .brand-panel:focus-visible{outline:3px solid #fa6d40;outline-offset:5px}
+body[data-page="company"] .showroom-focus{right:6%;top:76%;width:49%;z-index:5}
+body[data-page="company"] .showroom-focus h3{font-size:clamp(26px,3vw,44px);margin:8px 0}
+body[data-page="company"] .showroom-focus p{font-size:12px;color:#a9b9a1;line-height:1.6}
+body[data-page="company"] .showroom-counter{font-size:12px}
+body[data-page="company"] .showroom-bottom{bottom:25px;background:linear-gradient(90deg,#101713f0,#101713b8);border-top-color:#758c644d;padding:15px 0 6px;gap:26px}
+body[data-page="company"] .showroom-controls button{width:40px;height:36px;border:1px solid #a8bd9159;background:linear-gradient(145deg,#344330,#1c2819);box-shadow:inset 0 1px #d5e5c51f;font-size:20px;border-radius:3px}
+body[data-page="company"] .showroom-controls>span{font-size:13px;color:#bcccb0}
+body[data-page="company"] .brand-index{display:block;scroll-behavior:auto;padding:5px 0;min-width:0}
+body[data-page="company"] .brand-index-group{display:flex;gap:24px;width:max-content;min-width:100%;align-items:center}
+body[data-page="company"] .brand-index-group[hidden]{display:none}
+body[data-page="company"] .brand-index button{font-size:13px;padding:8px 0;color:#acbca2}
+body[data-page="company"] .brand-index button[aria-pressed=true]{color:#fff}
+body[data-page="company"] .showroom-modes button:focus-visible{outline:2px solid #ff8d64;outline-offset:4px}
+@media(max-height:800px) and (min-width:801px){
+ body[data-page="company"] .showroom-head{top:100px}
+ body[data-page="company"] .showroom-head h2{font-size:clamp(32px,3.2vw,48px)}
+ body[data-page="company"] .showroom-description{font-size:13px}
+ body[data-page="company"] .showroom-modes{bottom:20%}
+ body[data-page="company"] .brand-panel{height:250px;width:215px;margin:-125px 0 0 -107px;padding:24px}
+ body[data-page="company"] .brand-panel img,body[data-page="company"] .brand-panel svg{height:140px;width:165px}
+ body[data-page="company"] .showroom-focus{top:73%}
+ body[data-page="company"] .showroom-focus h3{font-size:30px}
+}
+@media(max-width:1000px) and (min-width:801px){
+ body[data-page="company"] .showroom-head{width:36%;left:5%}
+ body[data-page="company"] .showroom-head h2{font-size:36px}
+ body[data-page="company"] .showroom-modes{left:5%;width:33%}
+ body[data-page="company"] .brand-stage{width:76%;right:-10%}
+}
+@media(max-width:800px){
+ body[data-page="company"] .brand-showroom{height:280svh;min-height:2100px}
+ body[data-page="company"] .brand-showroom-sticky{height:100svh;min-height:800px;position:sticky;top:0;display:flex;flex-direction:column;padding:88px 6vw 24px;gap:13px}
+ body[data-page="company"] .showroom-head{position:relative;top:auto;left:auto;width:100%;padding:0;flex-shrink:0}
+ body[data-page="company"] .showroom-head::before{inset:-25px -30px -40px}
+ body[data-page="company"] .showroom-head .eyebrow{font-size:11px;line-height:1.6}
+ body[data-page="company"] .showroom-head h2{font-size:32px;line-height:1.12;margin:13px 0}
+ body[data-page="company"] .showroom-description{font-size:13px;line-height:1.65;max-width:100%;margin:0}
+ body[data-page="company"] .showroom-modes{position:relative;left:auto;right:auto;top:auto;bottom:auto;width:auto;display:flex;gap:12px;flex-shrink:0}
+ body[data-page="company"] .showroom-modes button{font-size:12px;padding:10px 0;flex:1;line-height:1.4}
+ body[data-page="company"] .showroom-modes b{font-size:10px;margin-bottom:4px}
+ body[data-page="company"] .brand-stage{position:relative;top:auto;right:auto;left:-6vw;width:100vw;height:auto;min-height:195px;flex:1;perspective:800px;margin:0;mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+ body[data-page="company"] .brand-panel{width:182px;height:210px;margin:-105px 0 0 -91px;padding:17px;gap:18px}
+ body[data-page="company"] .brand-panel img,body[data-page="company"] .brand-panel svg{width:132px;height:128px}
+ body[data-page="company"] .brand-panel>span{font-size:12px}
+ body[data-page="company"] .brand-panel::after{bottom:38px}
+ body[data-page="company"] .showroom-focus{position:relative;right:auto;left:auto;top:auto;width:100%;flex-shrink:0;min-height:69px}
+ body[data-page="company"] .showroom-focus h3{font-size:26px;margin:5px 0}
+ body[data-page="company"] .showroom-focus p{font-size:10px;margin:0;line-height:1.5}
+ body[data-page="company"] .showroom-counter{font-size:11px}
+ body[data-page="company"] .showroom-bottom{position:relative;left:auto;right:auto;bottom:auto;gap:15px;padding:12px 0 0;flex-shrink:0}
+ body[data-page="company"] .showroom-controls{gap:8px}
+ body[data-page="company"] .showroom-controls button{width:32px;height:32px}
+ body[data-page="company"] .brand-index-group{gap:18px}
+ body[data-page="company"] .brand-index button{font-size:12px}
+ .showroom-far-wall{inset:28% -50% 8%;gap:35px;opacity:.38}
+ .showroom-floor{inset:60% -80% -60%}
+ .showroom-light-rail{top:46%}
+ .showroom-near-frame{opacity:.35}
+}
+@media(max-width:430px) and (max-height:760px){
+ body[data-page="company"] .brand-showroom-sticky{min-height:830px}
+}
+@media(prefers-reduced-motion:reduce){
+ body[data-page="company"] .brand-showroom{height:auto;min-height:0}
+ body[data-page="company"] .brand-showroom-sticky{position:relative;min-height:850px;height:auto}
+ body[data-page="company"] .brand-panel,body[data-page="company"] .showroom-group{will-change:auto}
+ .showroom-far-wall,.showroom-floor,.showroom-near-frame{transform:none}
+}

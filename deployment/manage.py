@@ -1,0 +1,322 @@
+"""Portable, isolated ERPNext installation plus the existing GD-STAR Catalog runtime."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import signal
+import socket
+import sqlite3
+import subprocess
+import sys
+import time
+import urllib.request
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.dont_write_bytecode = True
+
+
+def read(path):
+    return json.loads(path.read_text())
+
+
+def write(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + '.tmp')
+    with os.fdopen(os.open(temporary, os.O_CREAT | os.O_TRUNC | os.O_WRONLY, 0o600), 'w') as stream:
+        json.dump(value, stream, ensure_ascii=False, indent=2)
+        stream.write('\n')
+    os.replace(temporary, path)
+
+
+def port_free(port):
+    with socket.socket() as sock:
+        try:
+            sock.bind(('127.0.0.1', port))
+        except OSError:
+            return False
+    return True
+
+
+class Deployment:
+    def __init__(self, state):
+        self.state = state.resolve()
+        self.settings = read(self.state / 'settings.json') if (self.state / 'settings.json').exists() else None
+
+    def prepare(self, erp_port, web_port):
+        if self.settings:
+            return
+        if erp_port == web_port or not port_free(erp_port) or not port_free(web_port):
+            raise RuntimeError('Port already used. Choose different --erp-port and --web-port; existing services were not changed.')
+        self.state.mkdir(parents=True, exist_ok=True)
+        self.state.chmod(0o700)
+        instance = secrets.token_hex(16)
+        self.settings = dict(instance_id=instance, project_name='gdstar-' + instance[:12],
+                             erp_port=erp_port, web_port=web_port, site='gdstar.local', installed=False)
+        write(self.state / 'settings.json', self.settings)
+        write(self.state / 'private.json', dict(db_password=secrets.token_urlsafe(32),
+                                               admin_password=secrets.token_urlsafe(24)))
+
+    def compose_base(self):
+        if not self.settings:
+            raise RuntimeError('Run install first')
+        private = read(self.state / 'private.json')
+        # Generated per recipient. Never shipped in the source release.
+        env = self.state / 'compose.env'
+        text = 'DB_PASSWORD=' + private['db_password'] + '\nERP_PORT=' + str(self.settings['erp_port'])
+        text += '\n'
+        with os.fdopen(os.open(env, os.O_CREAT | os.O_TRUNC | os.O_WRONLY, 0o600), 'w') as stream:
+            stream.write(text)
+        return ['docker', 'compose', '--project-name', self.settings['project_name'],
+                '--env-file', str(env), '-f', str(HERE / 'compose.yaml')]
+
+    def compose(self, *args, capture=False, check=True):
+        return subprocess.run(self.compose_base() + list(args), text=True, capture_output=capture, check=check)
+
+    def container(self):
+        identifier = self.compose('ps', '-q', 'backend', capture=True).stdout.strip()
+        if not identifier:
+            raise RuntimeError('New deployment backend is not running')
+        details = json.loads(subprocess.run(['docker', 'inspect', identifier], capture_output=True,
+                                            text=True, check=True).stdout)[0]
+        if details['Config']['Labels'].get('com.docker.compose.project') != self.settings['project_name']:
+            raise RuntimeError('Unexpected Docker project')
+        return details['Name'].lstrip('/')
+
+    def run_server_script(self, name, request):
+        working_directory = '/home/frappe/frappe-bench/sites' if name == 'import_master.py' else '/home/frappe/frappe-bench'
+        cmd = self.compose_base() + ['exec', '-T', '-w', working_directory, 'backend', '/home/frappe/frappe-bench/env/bin/python',
+                                    '-u', '/opt/gdstar-deployment/' + name]
+        process = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                   stderr=subprocess.STDOUT, text=True)
+        process.stdin.write(json.dumps(request))
+        process.stdin.close()
+        output, result = [], None
+        for line in process.stdout:
+            if line.startswith('GDSTAR_IMPORT_RESULT='):
+                result = json.loads(line.split('=', 1)[1])
+            else:
+                output.append(line)
+                if line.startswith('Imported identities:'):
+                    print(line.strip(), flush=True)
+        code = process.wait()
+        if code:
+            log = self.state / (name + '.error.log')
+            log.write_text(''.join(output))
+            log.chmod(0o600)
+            raise RuntimeError(name + ' failed; private diagnostic: ' + str(log))
+        return result
+
+    def manifest(self):
+        path = ROOT / 'real_parts/data/master.sqlite'
+        items = []
+        with sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True) as db:
+            for sku, brand, mpn, payload in db.execute('select sku,brand,mpn,payload from product order by sku'):
+                p = json.loads(payload)
+                assert (p['sku'], p['brand'], p['mpn']) == (sku, brand, mpn)
+                assert p['identity_status'] == 'verified_official_document'
+                assert p['quality_status'] == 'admitted_category_required_fields_v1'
+                assert p['quality_policy'] == 'GDSTAR-WEB-20261121'
+                assert p['part_class'] in ('Genuine OE Part', 'Aftermarket Branded Part')
+                assert p['price'] is None and p['stock'] is None
+                unit = p['inquiry_unit']['code']
+                assert unit in ('Piece', 'Bottle', 'Container', 'Set', 'Pair', 'Kit')
+                source_hash = hashlib.sha256(json.dumps(p, sort_keys=True, ensure_ascii=False,
+                                                        separators=(',', ':')).encode()).hexdigest()
+                values = dict(item_name=p['name'], item_group=p['category'], brand=brand, stock_uom=unit,
+                              is_stock_item=1, is_sales_item=0, is_purchase_item=0, disabled=0,
+                              description='Source-backed category-required product data. Catalogue fitment is not VIN confirmation. Enterprise price, stock and cost unknown.',
+                              custom_real_dataset='REAL-PARTS-20261029', custom_mpn=mpn, custom_gtin=p['gtin'],
+                              custom_source_url=p['sources'][0]['url'], custom_source_hash=source_hash,
+                              custom_source_version=p['source_version'], custom_identity_status=p['identity_status'],
+                              custom_rights_status=p['rights_status'], custom_catalog_id=p['product_id'],
+                              custom_catalog_published=1, custom_part_class=p['part_class'],
+                              custom_quality_status=p['quality_status'], custom_data_verified_at=p['verified_at'],
+                              custom_lifecycle_status=p['lifecycle_status'], custom_quality_policy=p['quality_policy'],
+                              custom_business_scope=p['business_scope'], custom_inquiry_unit=unit,
+                              custom_unit_basis='Project inquiry configuration')
+                items.append(dict(sku=sku, values=values))
+        if not items or len(items) != len({p['sku'] for p in items}):
+            raise RuntimeError('Empty or duplicate source catalogue')
+        checksum = hashlib.sha256(json.dumps(items, ensure_ascii=False, sort_keys=True,
+                                             separators=(',', ':')).encode()).hexdigest()
+        write(self.state / 'import-items.json', dict(items_sha256=checksum, items=items))
+        return checksum, len(items)
+
+    def seed_pim(self):
+        destination = self.state / 'pim'
+        if (destination / 'pim.sqlite').exists():
+            return
+        source = ROOT / 'real_parts/runtime/pim'
+        if not (source / 'pim.sqlite').exists():
+            return
+        destination.mkdir(parents=True, exist_ok=True)
+        destination.chmod(0o700)
+        with sqlite3.connect((source / 'pim.sqlite').resolve().as_uri() + '?mode=ro', uri=True) as src:
+            with sqlite3.connect(destination / 'pim.sqlite') as dest:
+                src.backup(dest)
+                dest.execute('delete from sessions')
+                dest.commit()
+        if (source / 'objects').exists():
+            shutil.copytree(source / 'objects', destination / 'objects')
+        # PIMStore creates a new admin-key. No former administrator credentials are copied.
+
+    def configuration(self):
+        config = dict(host='127.0.0.1', port=self.settings['web_port'], adapter='real_erpnext',
+                      erp_url='http://127.0.0.1:' + str(self.settings['erp_port']),
+                      api_user='catalog-reader@gdstar.local', source_system='real-manufacturer-research',
+                      pim_enabled=True, gallery_demo_enabled=False, real_gallery_enabled=True,
+                      require_strict_quality=True, quality_policy='GDSTAR-WEB-20261121',
+                      slow_ttl_seconds=60, fast_ttl_seconds=10, page_size=200,
+                      request_timeout_seconds=15, retry_count=2, warehouses=[],
+                      repository_path=str(self.state / 'catalog.sqlite'), pim_directory=str(self.state / 'pim'),
+                      runtime_directory=str(self.state), erp_credentials_file=str(self.state / 'erp-readonly.json'),
+                      erp_container=self.container(), erp_site='gdstar.local',
+                      erp_bench_path='/home/frappe/frappe-bench',
+                      catalog_url='http://127.0.0.1:' + str(self.settings['web_port']))
+        write(self.state / 'catalog.json', config)
+
+    def install(self, erp_port, web_port):
+        self.prepare(erp_port, web_port)
+        if self.settings['installed']:
+            print('Already installed; using this deployment without re-importing.')
+            self.start()
+            return
+        self.compose('up', '-d')
+        private = read(self.state / 'private.json')
+        request = dict(site='gdstar.local', instance_id=self.settings['instance_id'], **private)
+        print('Creating the new ERPNext site; existing ERP services are not touched.', flush=True)
+        self.run_server_script('bootstrap_site.py', request)
+        checksum, count = self.manifest()
+        print('Importing ' + str(count) + ' verified identities into the new site.', flush=True)
+        result = self.run_server_script('import_master.py', dict(site='gdstar.local', instance_id=self.settings['instance_id'],
+                                                                items_sha256=checksum, manifest=read(self.state / 'import-items.json'),
+                                                                token_needed=not (self.state / 'erp-readonly.json').exists()))
+        credentials = result.pop('credentials')
+        if credentials:
+            write(self.state / 'erp-readonly.json', credentials)
+        write(self.state / 'import-result.json', result)
+        assert result['count'] == count and not any(result['business_counts'].values())
+        self.seed_pim()
+        self.configuration()
+        self.settings.update(installed=True, product_count=count)
+        write(self.state / 'settings.json', self.settings)
+        self.start_api()
+        print('Installed. ERP Administrator password is in ' + str(self.state / 'private.json') + '. Do not share this file.')
+
+    def healthy(self):
+        if not self.settings:
+            return False
+        try:
+            with urllib.request.urlopen('http://127.0.0.1:' + str(self.settings['web_port']) + '/api/catalog/brands', timeout=10) as response:
+                body = json.load(response)
+            return body.get('meta', {}).get('source_system') == 'real-manufacturer-research'
+        except Exception:
+            return False
+
+    def start_api(self):
+        # A recreated backend can receive a different container IP; refresh nginx's upstream first.
+        self.compose('exec', '-T', 'frontend', 'nginx', '-s', 'reload', capture=True)
+        credential = read(self.state / 'erp-readonly.json')
+        request = urllib.request.Request('http://127.0.0.1:' + str(self.settings['erp_port'])
+                                         + '/api/resource/Item?limit_page_length=1',
+                                         headers={'Authorization': 'token ' + credential['api_key'] + ':' + credential['api_secret']})
+        for attempt in range(60):
+            try:
+                with urllib.request.urlopen(request, timeout=5) as response:
+                    if json.load(response).get('data'):
+                        break
+            except Exception:
+                pass
+            if attempt == 59:
+                raise RuntimeError('New ERP reader endpoint is not ready; inspect this deployment with status')
+            time.sleep(1)
+        if self.healthy():
+            print('Website already running: http://localhost:' + str(self.settings['web_port']))
+            return
+        if not port_free(self.settings['web_port']):
+            raise RuntimeError('Website port belongs to an unverified service; nothing was stopped')
+        logfile = self.state / 'server.log'
+        with logfile.open('ab') as log:
+            process = subprocess.Popen([sys.executable, '-B', str(ROOT / 'real_parts/tools/serve.py'),
+                                        '--config', str(self.state / 'catalog.json')], cwd=ROOT,
+                                       stdout=log, stderr=log, start_new_session=True)
+        write(self.state / 'process.json', dict(pid=process.pid, config=str(self.state / 'catalog.json')))
+        write(self.state / 'server.pid', process.pid)
+        for _ in range(90):
+            if process.poll() is not None:
+                raise RuntimeError('Website did not start; inspect ' + str(logfile))
+            if self.healthy():
+                print('Website: http://localhost:' + str(self.settings['web_port']) + '/products.html', flush=True)
+                return
+            time.sleep(1)
+        raise RuntimeError('Website startup timed out; inspect ' + str(logfile))
+
+    def start(self):
+        if not self.settings or not self.settings['installed']:
+            raise RuntimeError('Complete install first')
+        self.compose('up', '-d')
+        self.configuration()
+        self.start_api()
+
+    def stop(self):
+        record = self.state / 'process.json'
+        if record.exists():
+            managed = read(record)
+            pid = int(managed['pid'])
+            config_argument = str(managed['config'])
+            config = Path(config_argument).resolve()
+            if not Path(config_argument).is_absolute() or not config.is_relative_to(self.state):
+                raise RuntimeError('Process configuration is outside this deployment; nothing was stopped')
+            # Refuse to signal a recycled PID or a process started from another checkout.
+            result = subprocess.run(['ps', '-p', str(pid), '-o', 'command='], capture_output=True, text=True)
+            expected = str(ROOT / 'real_parts/tools/serve.py')
+            if result.stdout.strip():
+                if expected not in result.stdout or '--config' not in result.stdout or config_argument not in result.stdout:
+                    raise RuntimeError('Process does not match this deployment record; nothing was stopped')
+                os.kill(pid, signal.SIGTERM)
+            record.unlink()
+            pidfile = self.state / 'server.pid'
+            if pidfile.exists() and int(pidfile.read_text().strip()) == pid:
+                pidfile.unlink()
+        self.compose('stop')
+        print('Stopped this deployment; database volumes retained.')
+
+    def status(self):
+        if not self.settings:
+            print('Not installed')
+            return
+        self.compose('ps')
+        print('Website ready: ' + str(self.healthy()))
+        print('ERP: http://localhost:' + str(self.settings['erp_port']))
+        print('Website: http://localhost:' + str(self.settings['web_port']))
+
+    def pim(self):
+        self.start()
+        subprocess.run([sys.executable, '-B', str(ROOT / 'real_parts/tools/open_pim.py'),
+                        '--config', str(self.state / 'catalog.json')], check=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action', choices=['install', 'start', 'stop', 'status', 'pim'])
+    parser.add_argument('--state-dir', type=Path, default=HERE / 'state')
+    parser.add_argument('--erp-port', type=int, default=8082)
+    parser.add_argument('--web-port', type=int, default=8091)
+    args = parser.parse_args()
+    if not all(1024 <= port <= 65535 for port in (args.erp_port, args.web_port)):
+        parser.error('Ports must be between 1024 and 65535')
+    if not shutil.which('docker'):
+        parser.error('Install and start Docker Desktop / Docker Compose first')
+    deployment = Deployment(args.state_dir)
+    if args.action == 'install':
+        deployment.install(args.erp_port, args.web_port)
+    else:
+        getattr(deployment, args.action)()
+
+
+if __name__ == '__main__':
+    main()
