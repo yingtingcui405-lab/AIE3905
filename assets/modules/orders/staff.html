@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151915">
+  <title>GD-STAR · Staff workspace</title>
+  <link rel="stylesheet" href="/assets/modules/orders/style.css">
+  <script src="/assets/modules/orders/app.js" defer></script>
+</head>
+<body data-page="staff">
+  <a class="skip-link" href="#main" data-i18n="skip">Перейти к содержимому</a>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="GD-STAR">
+      <span class="brand-mark" aria-hidden="true">G</span>
+      <span><strong>GD-STAR</strong><small>STAFF WORKSPACE</small></span>
+    </a>
+    <nav class="topnav" aria-label="Main navigation">
+      <a href="/" data-i18n="customerPortal">Customer portal</a>
+      <a href="/products.html" data-i18n="catalogLink">Catalogue</a>
+    </nav>
+    <div class="language-switch" role="group" aria-label="Language">
+      <button type="button" data-language="ru">RU</button>
+      <button type="button" data-language="zh">中文</button>
+      <button type="button" data-language="en">EN</button>
+    </div>
+  </header>
+  <main id="main">
+    <section class="intro staff-intro">
+      <div><p class="eyebrow" data-i18n="staffEyebrow">STAFF WORKSPACE</p><h1 data-i18n="staffTitle">Inquiry<br><em>review.</em></h1><p class="intro-copy" data-i18n="staffIntro">Review requests by department, record checks and update manually maintained shipment progress.</p></div>
+      <p class="prototype-note" data-i18n="staffBoundary">Local course prototype. No ERP writes, stock reservations, payments or carrier synchronization.</p>
+    </section>
+    <section id="staff-login-panel" class="auth-panel">
+      <div class="auth-copy"><p class="eyebrow" data-i18n="staffAccess">STAFF ACCESS</p><h2 data-i18n="staffSignIn">Sign in to your workspace</h2><p data-i18n="staffLoginHelp">Accounts are provisioned by the service operator. There are no default staff passwords.</p></div>
+      <form id="staff-login-form" class="auth-form-wrap">
+        <label><span data-i18n="username">Username</span><input name="username" autocomplete="username" maxlength="64" required></label>
+        <label><span data-i18n="password">Password</span><input name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
+        <button class="button button-dark" type="submit" data-i18n="signIn">Sign in</button>
+        <p id="staff-login-status" class="notice" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+    <section id="staff-dashboard" class="staff-dashboard" hidden>
+      <div class="account-heading">
+        <div><p class="eyebrow" data-i18n="staffWorkspace">STAFF WORKSPACE</p><h2><span data-i18n="welcomeStaff">Welcome</span>, <span id="staff-name"></span></h2><p id="staff-role" class="muted"></p></div>
+        <button id="staff-signout" class="button button-outline" type="button" data-i18n="signOut">Sign out</button>
+      </div>
+      <div class="metrics">
+        <article><span data-i18n="totalRequests">Total requests</span><strong id="metric-total">0</strong></article>
+        <article><span data-i18n="newRequests">New</span><strong id="metric-new">0</strong></article>
+        <article><span data-i18n="inReview">In review</span><strong id="metric-review">0</strong></article>
+        <article><span data-i18n="quoted">Awaiting customer</span><strong id="metric-quoted">0</strong></article>
+        <article><span data-i18n="confirmed">Confirmed</span><strong id="metric-confirmed">0</strong></article>
+      </div>
+      <div class="staff-workspace">
+        <section class="panel queue-panel">
+          <div class="panel-heading"><div><p class="eyebrow" data-i18n="requestQueue">REQUEST QUEUE</p><h3 data-i18n="requests">Requests</h3></div></div>
+          <form id="staff-filters" class="filters">
+            <input name="q" type="search" maxlength="100" placeholder="Search reference, city or SKU" data-i18n-placeholder="searchRequests">
+            <select name="status" aria-label="Filter by status">
+              <option value="all" data-i18n="allStatuses">All statuses</option>
+              <option value="new" data-i18n="status_new">New</option>
+              <option value="review" data-i18n="status_review">In review</option>
+              <option value="quoted" data-i18n="status_quoted">Awaiting customer</option>
+              <option value="confirmed" data-i18n="status_confirmed">Confirmed</option>
+              <option value="declined" data-i18n="status_declined">Declined</option>
+              <option value="closed" data-i18n="status_closed">Closed</option>
+            </select>
+            <button class="button button-outline" type="submit" data-i18n="filter">Filter</button>
+          </form>
+          <p id="staff-dashboard-status" class="notice" role="status" aria-live="polite"></p>
+          <div id="staff-order-list" class="staff-order-list"></div>
+        </section>
+        <section id="staff-detail" class="panel staff-detail">
+          <p class="empty-state" data-i18n="selectRequest">Select a request to review.</p>
+        </section>
+      </div>
+    </section>
+  </main>
+  <footer class="footer"><span>GD-STAR · AIE3905</span><span data-i18n="staffFooter">Staff access is role-restricted on the server</span></footer>
+</body>
+</html>
