@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151915">
+  <title>GD-STAR · Account & inquiries</title>
+  <link rel="stylesheet" href="/assets/modules/orders/style.css">
+  <script src="/assets/modules/orders/app.js" defer></script>
+</head>
+<body data-page="customer">
+  <a class="skip-link" href="#main" data-i18n="skip">Перейти к содержимому</a>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="GD-STAR">
+      <span class="brand-mark" aria-hidden="true">G</span>
+      <span><strong>GD-STAR</strong><small>ACCOUNT & INQUIRIES</small></span>
+    </a>
+    <nav class="topnav" aria-label="Main navigation">
+      <a href="/products.html" data-i18n="catalogLink">Каталог</a>
+      <a href="/logistics" data-i18n="logisticsLink">Логистика</a>
+      <a href="/staff" data-i18n="staffLink">Сотрудникам</a>
+    </nav>
+    <div class="language-switch" role="group" aria-label="Language">
+      <button type="button" data-language="ru">RU</button>
+      <button type="button" data-language="zh">中文</button>
+      <button type="button" data-language="en">EN</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="intro">
+      <div>
+        <p class="eyebrow" data-i18n="serviceEyebrow">CUSTOMER SERVICE</p>
+        <h1 data-i18n="serviceTitle">Your parts.<br><em>Your account.</em></h1>
+        <p class="intro-copy" data-i18n="serviceIntro">Browse the live catalogue, save parts and delivery addresses, and follow inquiry and shipment updates in one place.</p>
+      </div>
+      <p class="prototype-note" data-i18n="prototypeNote">Course prototype: an inquiry is not a confirmed order. Prices, stock reservations, payments and carrier synchronization are not enabled.</p>
+    </section>
+
+    <section class="auth-panel" id="auth-panel" aria-labelledby="auth-title">
+      <div class="auth-copy">
+        <p class="eyebrow" data-i18n="accountAccess">ACCOUNT ACCESS</p>
+        <h2 id="auth-title" data-i18n="signInTitle">Sign in to save your activity</h2>
+        <p data-i18n="authHelp">Use your phone number in international format. For example, +7 900 000-00-00.</p>
+      </div>
+      <div class="auth-form-wrap">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="is-active" data-auth-mode="login" role="tab" aria-selected="true" data-i18n="signIn">Sign in</button>
+          <button type="button" data-auth-mode="signup" role="tab" aria-selected="false" data-i18n="createAccount">Create account</button>
+        </div>
+        <form id="auth-form">
+          <label data-auth-name hidden><span data-i18n="name">Name</span><input name="displayName" maxlength="120" autocomplete="name"></label>
+          <label><span data-i18n="phone">Phone</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 900 000-00-00" maxlength="24" required></label>
+          <label><span data-i18n="password">Password</span><input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="256" required></label>
+          <button class="button button-dark" type="submit" data-i18n="signIn">Sign in</button>
+          <p id="auth-status" class="notice" role="status" aria-live="polite"></p>
+        </form>
+        <p class="small-note" data-i18n="authDisclaimer">Local course prototype. SMS verification and social sign-in are not connected.</p>
+      </div>
+    </section>
+
+    <section class="account" id="account-panel" hidden>
+      <div class="account-heading">
+        <div>
+          <p class="eyebrow" data-i18n="accountOverview">ACCOUNT OVERVIEW</p>
+          <h2><span data-i18n="hello">Hello</span>, <span id="customer-name"></span></h2>
+          <p id="customer-phone" class="muted"></p>
+        </div>
+        <button id="signout" class="button button-outline" type="button" data-i18n="signOut">Sign out</button>
+      </div>
+
+      <div class="account-grid">
+        <section class="panel catalog-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow" data-i18n="catalogEyebrow">LIVE CATALOGUE</p><h3 data-i18n="browseParts">Browse parts</h3></div>
+            <a href="/products.html" data-i18n="openMainCatalog">Open main catalogue</a>
+          </div>
+          <form id="catalog-search" class="search-form">
+            <label class="sr-only" for="catalog-query" data-i18n="searchParts">Search parts, SKU or manufacturer number</label>
+            <input id="catalog-query" type="search" maxlength="100" placeholder="Search parts, SKU or manufacturer number" data-i18n-placeholder="searchParts">
+            <button class="button button-dark" type="submit" data-i18n="search">Search</button>
+          </form>
+          <p id="catalog-status" class="notice" role="status" aria-live="polite"></p>
+          <div id="product-results" class="product-grid"></div>
+          <div class="quote-box">
+            <div class="panel-heading"><div><p class="eyebrow" data-i18n="inquiryDraft">INQUIRY DRAFT</p><h3 data-i18n="requestQuote">Request a quotation</h3></div><span id="quote-count" class="count">0</span></div>
+            <div id="quote-items" class="quote-items"></div>
+            <form id="quote-form">
+              <label><span data-i18n="deliveryAddress">Delivery address</span><select name="addressId" required><option value="" data-i18n="chooseAddress">Choose a saved address</option></select></label>
+              <label><span data-i18n="partNumberOrVin">OE number / VIN (optional)</span><input name="identifier" maxlength="120"></label>
+              <label><span data-i18n="message">Message (optional)</span><textarea name="note" rows="3" maxlength="1000"></textarea></label>
+              <button class="button button-dark" type="submit" data-i18n="submitInquiry">Submit inquiry</button>
+              <p class="small-note" data-i18n="inquiryNotice">The team will review your request. Submission does not confirm price, fitment, availability or shipment.</p>
+              <p id="quote-status" class="notice" role="status" aria-live="polite"></p>
+            </form>
+          </div>
+        </section>
+
+        <aside class="account-side">
+          <section class="panel">
+            <div class="panel-heading"><div><p class="eyebrow" data-i18n="savedParts">SAVED PARTS</p><h3 data-i18n="favorites">Favourites</h3></div></div>
+            <div id="favorites-list" class="saved-list"></div>
+          </section>
+          <section class="panel">
+            <div class="panel-heading"><div><p class="eyebrow" data-i18n="activity">ACTIVITY</p><h3 data-i18n="recentlyViewed">Recently viewed</h3></div></div>
+            <div id="recent-list" class="saved-list"></div>
+          </section>
+          <section class="panel">
+            <div class="panel-heading"><div><p class="eyebrow" data-i18n="delivery">DELIVERY</p><h3 data-i18n="addresses">Saved addresses</h3></div><span id="address-count" class="count">0</span></div>
+            <div id="address-list" class="address-list"></div>
+            <form id="address-form" class="address-form">
+              <label><span data-i18n="addressLabel">Address label</span><input name="label" maxlength="80" required></label>
+              <label><span data-i18n="city">City</span><input name="city" maxlength="120" autocomplete="address-level2" required></label>
+              <label><span data-i18n="street">Street and building</span><input name="address" maxlength="240" autocomplete="street-address"></label>
+              <label><span data-i18n="postcode">Postal code</span><input name="postcode" maxlength="20" autocomplete="postal-code"></label>
+              <button class="button button-outline" type="submit" data-i18n="saveAddress">Save address</button>
+              <p id="address-status" class="notice" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+        </aside>
+      </div>
+
+      <section class="panel orders-panel">
+        <div class="panel-heading"><div><p class="eyebrow" data-i18n="inquiriesShipments">INQUIRIES & SHIPMENTS</p><h3 data-i18n="myRequests">My requests</h3></div><span id="order-count" class="count">0</span></div>
+        <p class="small-note" data-i18n="manualTrackingNote">Shipment updates are entered by staff. Automatic carrier tracking is not connected.</p>
+        <div id="orders-list" class="orders-list"></div>
+      </section>
+    </section>
+  </main>
+  <footer class="footer"><span>GD-STAR · AIE3905</span><span data-i18n="footerNote">Account and inquiry service</span></footer>
+</body>
+</html>

@@ -49,13 +49,15 @@ class Deployment:
     def prepare(self, erp_port, web_port):
         if self.settings:
             return
-        if erp_port == web_port or not port_free(erp_port) or not port_free(web_port):
-            raise RuntimeError('Port already used. Choose different --erp-port and --web-port; existing services were not changed.')
+        ports = (erp_port, web_port, 8092)
+        if len(set(ports)) != len(ports) or not all(port_free(port) for port in ports):
+            raise RuntimeError('A required port (ERP, website, or orders on 8092) is already used; existing services were not changed.')
         self.state.mkdir(parents=True, exist_ok=True)
         self.state.chmod(0o700)
         instance = secrets.token_hex(16)
         self.settings = dict(instance_id=instance, project_name='gdstar-' + instance[:12],
-                             erp_port=erp_port, web_port=web_port, site='gdstar.local', installed=False)
+                             erp_port=erp_port, web_port=web_port, orders_port=8092,
+                             site='gdstar.local', installed=False)
         write(self.state / 'settings.json', self.settings)
         write(self.state / 'private.json', dict(db_password=secrets.token_urlsafe(32),
                                                admin_password=secrets.token_urlsafe(24)))
@@ -205,6 +207,8 @@ class Deployment:
         self.settings.update(installed=True, product_count=count)
         write(self.state / 'settings.json', self.settings)
         self.start_api()
+        self.setup_orders_staff()
+        self.start_orders_api()
         print('Installed. ERP Administrator password is in ' + str(self.state / 'private.json') + '. Do not share this file.')
 
     def healthy(self):
@@ -216,6 +220,76 @@ class Deployment:
             return body.get('meta', {}).get('source_system') == 'real-manufacturer-research'
         except Exception:
             return False
+
+    def orders_port(self):
+        return int(self.settings.get('orders_port', 8092))
+
+    def orders_healthy(self):
+        try:
+            with urllib.request.urlopen('http://127.0.0.1:' + str(self.orders_port()) + '/health', timeout=2) as response:
+                return (response.headers.get('Server', '').startswith('AIE3905Orders/1.0')
+                        and json.load(response).get('status') == 'ok')
+        except (OSError, ValueError):
+            return False
+
+    def setup_orders_staff(self):
+        subprocess.run([sys.executable, '-m', 'services.orders.app', 'setup-staff'],
+                       cwd=ROOT, check=True)
+
+    def start_orders_api(self):
+        if self.orders_healthy():
+            print('Orders portal already running: http://localhost:' + str(self.orders_port()))
+            return
+        if not port_free(self.orders_port()):
+            raise RuntimeError('Orders port belongs to an unverified service; nothing was stopped')
+        logfile = self.state / 'orders.log'
+        environment = os.environ.copy()
+        catalog_url = 'http://127.0.0.1:' + str(self.settings['web_port'])
+        environment['CATALOG_BASE_URL'] = catalog_url
+        environment['MAIN_SITE_URL'] = 'http://localhost:' + str(self.settings['web_port'])
+        command = [sys.executable, '-m', 'services.orders.app', 'serve', '--port', str(self.orders_port())]
+        options = {}
+        if os.name == 'nt':
+            options['creationflags'] = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+        else:
+            options['start_new_session'] = True
+        with logfile.open('ab') as log:
+            process = subprocess.Popen(command, cwd=ROOT, env=environment, stdin=subprocess.DEVNULL,
+                                       stdout=log, stderr=log, **options)
+        record = self.state / 'orders-process.json'
+        write(record, dict(pid=process.pid, python=sys.executable, port=self.orders_port()))
+        for attempt in range(30):
+            if process.poll() is not None:
+                record.unlink(missing_ok=True)
+                raise RuntimeError('Orders service did not start; inspect ' + str(logfile))
+            if self.orders_healthy():
+                print('Orders portal: http://localhost:' + str(self.orders_port()))
+                return
+            time.sleep(1)
+        process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+        record.unlink(missing_ok=True)
+        raise RuntimeError('Orders service startup timed out; inspect ' + str(logfile))
+
+    def stop_orders_api(self):
+        record = self.state / 'orders-process.json'
+        if not record.exists():
+            return
+        managed = read(record)
+        pid = int(managed['pid'])
+        result = subprocess.run(['ps', '-p', str(pid), '-o', 'command='],
+                                capture_output=True, text=True)
+        command = result.stdout.strip()
+        if command:
+            expected = '-m services.orders.app serve --port ' + str(managed['port'])
+            if managed['python'] not in command or expected not in command:
+                raise RuntimeError('Process does not match this orders service record; nothing was stopped')
+            os.kill(pid, signal.SIGTERM)
+        record.unlink()
 
     def start_api(self):
         # A recreated backend can receive a different container IP; refresh nginx's upstream first.
@@ -261,8 +335,11 @@ class Deployment:
         self.compose('up', '-d')
         self.configuration()
         self.start_api()
+        self.setup_orders_staff()
+        self.start_orders_api()
 
     def stop(self):
+        self.stop_orders_api()
         record = self.state / 'process.json'
         if record.exists():
             managed = read(record)
@@ -293,6 +370,7 @@ class Deployment:
         print('Website ready: ' + str(self.healthy()))
         print('ERP: http://localhost:' + str(self.settings['erp_port']))
         print('Website: http://localhost:' + str(self.settings['web_port']))
+        print('Orders service ready: ' + str(self.orders_healthy()))
 
     def pim(self):
         self.start()
