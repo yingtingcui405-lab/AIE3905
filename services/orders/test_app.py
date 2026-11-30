@@ -128,6 +128,31 @@ class OrdersServiceTests(unittest.TestCase):
         self.assertEqual(status, 200)
         return response
 
+    def test_initial_staff_setup_creates_short_usernames_and_preserves_existing_roles(self):
+        app.create_staff("boss", "manager", "主管", "existing-manager-password")
+        with patch("builtins.input", side_effect=["long", "xj", "", "", "", "", ""]), \
+                patch("getpass.getpass", side_effect=["staff-password-1"] * 6):
+            app.setup_missing_staff()
+
+        with app.connect() as connection:
+            rows = connection.execute("SELECT username, display_name, role FROM staff").fetchall()
+        accounts = {row["role"]: (row["username"], row["display_name"]) for row in rows}
+        self.assertEqual(accounts["inquiry"], ("xj", "询价"))
+        self.assertEqual(accounts["procurement"], ("cg", "采购"))
+        self.assertEqual(accounts["logistics"], ("wl", "物流"))
+        self.assertEqual(accounts["manager"], ("boss", "主管"))
+        self.assertTrue(all(len(accounts[role][0]) <= 3 for role in ("inquiry", "procurement", "logistics")))
+        staff = Client(self.base_url)
+        status, _ = staff.request("POST", "/api/staff/login", {
+            "username": "xj",
+            "password": "staff-password-1",
+        }, csrf=False)
+        self.assertEqual(status, 200)
+
+        with patch("builtins.input", side_effect=AssertionError("existing staff must not prompt")), \
+                patch("getpass.getpass", side_effect=AssertionError("existing staff must not prompt")):
+            app.setup_missing_staff()
+
     def test_customer_inquiry_uses_catalog_identity_and_not_client_prices(self):
         self.sign_up_customer()
         order_id = self.add_order()

@@ -52,6 +52,12 @@ TRACKING_STATUSES = {
     "exception",
 }
 STAFF_ROLES = {"inquiry", "procurement", "logistics", "manager"}
+INITIAL_STAFF = (
+    ("inquiry", "xj", "询价"),
+    ("procurement", "cg", "采购"),
+    ("logistics", "wl", "物流"),
+    ("manager", "zg", "主管"),
+)
 PHONE_RE = re.compile(r"^\+[1-9]\d{7,14}$")
 UUID_RE = re.compile(
     r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
@@ -1117,12 +1123,59 @@ def create_staff(username: str, role: str, display_name: str, password: str) -> 
         )
 
 
+def setup_missing_staff() -> None:
+    import getpass
+
+    initialize_database()
+    with connect() as connection:
+        rows = connection.execute("SELECT username, role FROM staff").fetchall()
+    existing_roles = {row["role"] for row in rows}
+    existing_usernames = {row["username"] for row in rows}
+    existing_accounts: dict[str, list[str]] = {}
+    for row in rows:
+        existing_accounts.setdefault(row["role"], []).append(row["username"])
+
+    for role, default_username, default_name in INITIAL_STAFF:
+        if role in existing_roles:
+            usernames = ", ".join(existing_accounts[role])
+            print(f"Existing {role} account(s) kept unchanged: {usernames}.")
+            continue
+
+        print(f"\nSet up the {role} staff account.")
+        while True:
+            username = input(f"Username, 2-3 characters [{default_username}]: ").strip()
+            username = username or default_username
+            if not re.fullmatch(r"[A-Za-z0-9_.-]{2,3}", username):
+                print("Use 2-3 letters, numbers, dots, underscores or hyphens.")
+                continue
+            if username in existing_usernames:
+                print("That username is already in use; choose another.")
+                continue
+
+            display_name = input(f"Display name [{default_name}]: ").strip() or default_name
+            password = getpass.getpass("Password (12+ characters): ")
+            confirmation = getpass.getpass("Confirm password: ")
+            if password != confirmation:
+                print("Passwords do not match; try again.")
+                continue
+            if not 12 <= len(password) <= 256:
+                print("Staff passwords must contain 12-256 characters.")
+                continue
+
+            create_staff(username, role, display_name, password)
+            existing_roles.add(role)
+            existing_usernames.add(username)
+            print(f"Created {role} account {username}.")
+            break
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run the independent AIE3905 order inquiry service.")
     subparsers = parser.add_subparsers(dest="command")
     serve = subparsers.add_parser("serve")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8092)
+    subparsers.add_parser("setup-staff")
     staff = subparsers.add_parser("create-staff")
     staff.add_argument("--username", required=True)
     staff.add_argument("--role", required=True, choices=sorted(STAFF_ROLES))
@@ -1135,6 +1188,9 @@ def main() -> None:
         password = getpass.getpass("Staff password (12+ characters): ")
         create_staff(args.username, args.role, args.name, password)
         print(f"Created {args.role} staff account {args.username}.")
+        return
+    if args.command == "setup-staff":
+        setup_missing_staff()
         return
     if args.command != "serve":
         parser.print_help()

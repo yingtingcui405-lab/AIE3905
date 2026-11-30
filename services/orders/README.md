@@ -32,6 +32,8 @@ python -m services.orders.app create-staff --username manager-1 --role manager -
 
 There are no seeded users or default passwords. Local account and inquiry records are generated in the ignored `services/orders/state/` directory; never commit that directory or real customer data.
 
+The unified project launchers also run `setup-staff` on startup. They create only roles that do not already have an account, prompt for each password locally, and leave existing accounts unchanged. Their default short usernames are `xj`, `cg`, `wl`, and `zg`; new usernames can be changed during setup and must be 2–3 ASCII letters, numbers, dots, underscores, or hyphens. All roles use `/staff`; the signed-in role controls the workspace actions and the server independently enforces the same permissions.
+
 ## Included behavior
 
 - Russian-phone-format account registration/sign-in, saved addresses, favorites, and recently viewed Catalog products.

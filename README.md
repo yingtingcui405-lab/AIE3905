@@ -54,6 +54,8 @@ python3 -m venv .venv
 
 安装器创建独立的本机 Docker 项目和 ERPNext 站点，导入现行商品身份，再启动 Catalog API 与网站；不会覆盖原作者电脑的 ERP。每台电脑生成自己的管理员密码、只读 ERP 凭据和 PIM 密钥。等待镜像、站点初始化及商品导入结束，不要把初始化过程当作失败。
 
+完成环境准备后，可双击根目录的 `启动独立站.bat`（Windows/WSL2）或 `启动独立站.command`（macOS）。启动器会确保公司网站、Catalog 和订单服务运行，并打开顾客门户 `http://localhost:8092/`。首次启动时会在本机终端为尚未配置的岗位账号设置密码；默认用户名为 `xj`（询价）、`cg`（采购）、`wl`（物流）、`zg`（主管），新账号可改成 2–3 位英文、数字或 `._-` 用户名。密码只在本机输入，至少 12 位；已有岗位账号不会被覆盖。
+
 | 入口 | 默认地址 / 打开方法 | 用途 |
 |---|---|---|
 | 公司介绍 | http://localhost:8091/index.html | 公司资料、三维与连续背景动画 |
@@ -65,6 +67,8 @@ python3 -m venv .venv
 | ERPNext | http://localhost:8082 | 查看商品身份；不是前端开发入口 |
 | PIM 管理 | `.venv/bin/python deployment/manage.py pim` | 打开本机媒体后台 |
 | API 定义 | http://localhost:8091/api/catalog/openapi.json | 现有接口与参数 |
+
+员工从顾客门户进入 `/staff` 登录。四种岗位使用同一员工工作台地址，但账号岗位决定可见和可执行的询价、采购、物流或主管操作；权限由服务端校验，不靠用户名判断。
 
 ERP 用户名 `Administrator`；**本机新密码**在 `deployment/state/private.json` 的 `admin_password`。此文件不能上传、发给组员或写入网页。PIM 用命令打开，不转发带管理凭据的地址。
 
