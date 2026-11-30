@@ -1,6 +1,6 @@
 # Orders and customer account service
 
-This is the independent customer-account, inquiry-review, and manual shipment-status service for the hybrid integration. It does not replace the main site, Catalog, commerce API, ERP, or PIM.
+This is the independent customer-account, inquiry-review, logistics-demo, and manual shipment-status service for the hybrid integration. It does not replace the main site, Catalog, commerce API, ERP, or PIM.
 
 ## Run locally
 
@@ -10,14 +10,14 @@ Start the main website and Catalog API first (default `http://localhost:8091`), 
 python -m services.orders.app serve
 ```
 
-Open `http://localhost:8092/` for the customer portal or `http://localhost:8092/staff` for the employee workspace. The service binds to `127.0.0.1` by default.
+Open `http://localhost:8092/` for the customer portal, `http://localhost:8092/staff` for the employee workspace, or `http://localhost:8092/logistics` for the warehouse locator and illustrative Russia route. The service binds to `127.0.0.1` by default.
 
 Optional configuration:
 
 | Environment variable | Default | Purpose |
 |---|---|---|
 | `CATALOG_BASE_URL` | `http://127.0.0.1:8091` | Server-to-server read-only Catalog base URL |
-| `MAIN_SITE_URL` | `http://localhost:8091` | Destination for the portal's catalogue and logistics links |
+| `MAIN_SITE_URL` | `http://localhost:8091` | Destination for catalogue and legacy page links |
 | `ORDERS_DB` | `services/orders/state/orders.sqlite3` | Private SQLite storage path |
 | `ORDERS_SECURE_COOKIE` | unset | Set to `1` when HTTPS is terminated in front of this service |
 
@@ -38,13 +38,15 @@ There are no seeded users or default passwords. Local account and inquiry record
 - Inquiry submission using current Catalog `product_id`, SKU, manufacturer part number and unit; the service revalidates the product server-side and stores no client-supplied price or stock.
 - Four server-enforced staff roles: inquiry coordination, procurement checks, logistics checks/tracking, and manager status approval.
 - Customer inquiry history and manually entered shipment events. Staff must confirm an inquiry before recording shipment tracking.
+- Approximate company-network warehouse markers, address lookup, and illustrative route/lead-time demonstrations on `/logistics`.
+- Address coordinates are stored with saved addresses and copied into the inquiry's delivery-address snapshot.
 - Customer and staff sessions use HttpOnly/SameSite cookies, CSRF tokens, Origin checks, PBKDF2 password hashes, and basic per-IP login/registration limits.
 
 ## Explicit limits
 
 This remains a local course prototype. It does not share accounts with the main website or its `/api/commerce` session; add a normal link from the main site rather than attempting cross-port browser requests. Prices and availability remain Catalog facts and may be unknown. Inquiry submission does not confirm an order, reserve inventory, create ERP documents, take payment, book a carrier, or synchronize live tracking.
 
-Address entry is manual. The legacy map/geocoding/routing provider has not been moved into this service; do not enable third-party map calls until the team agrees on provider, privacy, and server-side proxy behavior. The main-site owner should add the local demo entry point `http://localhost:8092/` where appropriate; do not modify the main site's shared shell in this module.
+The map uses Esri tiles in the browser and server-side Photon lookup with OpenStreetMap Nominatim fallback; illustrative driving routes use the public OSRM service. Search terms or coordinates are sent to map providers when online lookup is needed. Warehouse positions and route/lead-time values are approximate demonstrations, not verified addresses or delivery commitments. The customer page's addresses and inquiry/shipment records remain available on this service; there is no shared main-site login or automatic carrier synchronization. Add a normal link to `http://localhost:8092/` or `/logistics` where appropriate; do not modify the main site's shared shell in this module.
 
 Run the focused checks from the repository root:
 

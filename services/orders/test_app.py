@@ -1,5 +1,6 @@
 import http.cookiejar
 import json
+import sqlite3
 import tempfile
 import threading
 import unittest
@@ -222,7 +223,14 @@ class OrdersServiceTests(unittest.TestCase):
         self.assertEqual(customer_orders["orders"][0]["trackingEvents"][0]["status"], "in_transit")
 
     def test_service_serves_module_pages_and_assets(self):
-        for path in ("/", "/staff", "/assets/modules/orders/app.js"):
+        for path in (
+            "/",
+            "/staff",
+            "/logistics",
+            "/assets/modules/orders/app.js",
+            "/assets/modules/orders/logistics.html",
+            "/assets/modules/orders/world-countries.svg",
+        ):
             with urllib.request.urlopen(self.base_url + path) as response:
                 self.assertEqual(response.status, 200)
         class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -234,6 +242,112 @@ class OrdersServiceTests(unittest.TestCase):
             opener.open(self.base_url + "/products.html")
         self.assertEqual(redirect.exception.code, 302)
         self.assertEqual(redirect.exception.headers["Location"], "http://localhost:8091/products.html")
+
+    def test_map_endpoints_proxy_provider_results(self):
+        places = [{"lat": 55.7558, "lon": 37.6173, "city": "Moscow"}]
+        route = {"distance": 1234, "duration": 456, "coordinates": [[37.6, 55.7], [37.7, 55.8]]}
+        with patch.object(app.map_api, "search_places", return_value=places) as search:
+            status, response = self.customer.request("GET", "/api/places?q=Moscow&language=en")
+        self.assertEqual(status, 200)
+        self.assertEqual(response["places"], places)
+        search.assert_called_once_with("Moscow", "en")
+
+        with patch.object(app.map_api, "driving_route", return_value=route) as driving_route:
+            status, response = self.customer.request(
+                "GET",
+                "/api/routes?fromLat=55.7&fromLon=37.6&toLat=55.8&toLon=37.7",
+            )
+        self.assertEqual(status, 200)
+        self.assertEqual(response, route)
+        driving_route.assert_called_once_with({
+            "fromLat": "55.7",
+            "fromLon": "37.6",
+            "toLat": "55.8",
+            "toLon": "37.7",
+        })
+
+    def test_address_coordinates_are_validated_and_kept_in_order_snapshot(self):
+        self.sign_up_customer()
+        for coordinates in (
+            {"latitude": 91, "longitude": 37},
+            {"latitude": 55.7},
+        ):
+            status, _ = self.customer.request("POST", "/api/addresses", {
+                "label": "Map location",
+                "city": "Moscow",
+                "address": "",
+                "postcode": "",
+                **coordinates,
+            })
+            self.assertEqual(status, 400)
+
+        status, response = self.customer.request("POST", "/api/addresses", {
+            "label": "Moscow",
+            "city": "Moscow",
+            "address": "Red Square",
+            "postcode": "109012",
+            "latitude": 55.7558,
+            "longitude": 37.6173,
+        })
+        self.assertEqual(status, 201)
+        self.assertEqual(response["address"]["latitude"], 55.7558)
+        address_id = response["address"]["id"]
+        status, profile = self.customer.request("GET", "/api/profile")
+        self.assertEqual(status, 200)
+        self.assertEqual(profile["addresses"][0]["longitude"], 37.6173)
+
+        status, _ = self.customer.request("POST", "/api/rfqs", {
+            "addressId": address_id,
+            "identifier": "",
+            "note": "",
+            "items": [{"product_id": PRODUCT_ID, "quantity": 1}],
+        })
+        self.assertEqual(status, 201)
+        status, orders = self.customer.request("GET", "/api/orders")
+        self.assertEqual(status, 200)
+        self.assertEqual(orders["orders"][0]["deliveryAddress"]["latitude"], 55.7558)
+        self.assertEqual(orders["orders"][0]["deliveryAddress"]["longitude"], 37.6173)
+
+    def test_initialize_database_migrates_existing_addresses_table(self):
+        database = Path(self.temp.name) / "legacy.sqlite3"
+        connection = sqlite3.connect(database)
+        try:
+            connection.execute(
+                """CREATE TABLE addresses (
+                    id TEXT PRIMARY KEY,
+                    customer_id TEXT NOT NULL,
+                    label TEXT NOT NULL,
+                    city TEXT NOT NULL,
+                    address TEXT NOT NULL,
+                    postcode TEXT NOT NULL,
+                    is_default INTEGER NOT NULL DEFAULT 0,
+                    created_at TEXT NOT NULL
+                )"""
+            )
+            connection.execute(
+                "INSERT INTO addresses(id,customer_id,label,city,address,postcode,is_default,created_at) VALUES(?,?,?,?,?,?,?,?)",
+                ("legacy-address", "legacy-customer", "Home", "Moscow", "", "", 1, "2024-01-01T00:00:00+00:00"),
+            )
+            connection.commit()
+        finally:
+            connection.close()
+        previous_database = app.DATABASE
+        try:
+            app.DATABASE = database
+            app.initialize_database()
+            with app.connect() as connection:
+                columns = {row["name"] for row in connection.execute("PRAGMA table_info(addresses)")}
+                legacy_address = connection.execute(
+                    "SELECT label,latitude,longitude FROM addresses WHERE id=?",
+                    ("legacy-address",),
+                ).fetchone()
+            self.assertIn("latitude", columns)
+            self.assertIn("longitude", columns)
+            self.assertEqual(legacy_address["label"], "Home")
+            self.assertIsNone(legacy_address["latitude"])
+            self.assertIsNone(legacy_address["longitude"])
+        finally:
+            app.DATABASE = previous_database
 
 
 if __name__ == "__main__":

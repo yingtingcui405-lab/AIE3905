@@ -241,6 +241,11 @@
     }
   };
 
+  dictionaries.ru.logisticsPageTitle = 'Логистика и доставка';
+  dictionaries.en.logisticsPageTitle = 'Logistics and delivery';
+  dictionaries.zh.logisticsPageTitle = '物流与运输';
+  window.YX_CONTENT = dictionaries;
+
   const languageParam = new URLSearchParams(location.search).get('lang');
   let language = ['ru', 'zh', 'en'].includes(languageParam)
     ? languageParam
@@ -288,6 +293,54 @@
     return payload;
   }
 
+  async function ensureMapCustomer() {
+    if (customer) return customer;
+    const session = await api('/api/session');
+    if (!session.authenticated || session.accountType !== 'customer') {
+      const error = new Error(t('signInRequired'));
+      error.status = 401;
+      throw error;
+    }
+    csrfToken = session.csrfToken || '';
+    const result = await api('/api/profile');
+    customer = {
+      id: result.profile.id,
+      phone: result.profile.phone,
+      displayName: result.profile.display_name
+    };
+    return customer;
+  }
+
+  async function saveMapAddress(address) {
+    await ensureMapCustomer();
+    const result = await api('/api/addresses', {
+      method: 'POST',
+      body: JSON.stringify(address)
+    });
+    if (page === 'customer') await loadProfile();
+    return result.address;
+  }
+
+  window.OrdersMapBridge = {
+    saveAddress: saveMapAddress,
+    async useAddress(address) {
+      const saved = await saveMapAddress(address);
+      try {
+        localStorage.setItem('orders-pending-address', saved.id);
+      } catch (error) {
+        console.error('Unable to keep the selected address for the inquiry form.', error);
+      }
+      if (page === 'customer') {
+        const select = $('#quote-form select[name="addressId"]');
+        if (select) select.value = saved.id;
+        $('#quote-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else {
+        window.location.href = '/#quote-form';
+      }
+      return saved;
+    }
+  };
+
   function element(tag, className = '', value = '') {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -315,11 +368,16 @@
     $$('[data-i18n-placeholder]').forEach(node => {
       node.placeholder = t(node.dataset.i18nPlaceholder);
     });
+    $$('[data-i18n-aria]').forEach(node => {
+      node.setAttribute('aria-label', t(node.dataset.i18nAria));
+    });
     $$('[data-language]').forEach(button => {
       button.classList.toggle('is-active', button.dataset.language === language);
       button.setAttribute('aria-pressed', String(button.dataset.language === language));
     });
-    document.title = page === 'staff' ? `GD-STAR · ${t('staffWorkspace')}` : `GD-STAR · ${t('accountOverview')}`;
+    document.title = page === 'staff'
+      ? `GD-STAR · ${t('staffWorkspace')}`
+      : page === 'logistics' ? `GD-STAR · ${t('logisticsPageTitle')}` : `GD-STAR · ${t('accountOverview')}`;
   }
 
   function setLanguage(nextLanguage) {
@@ -343,7 +401,13 @@
       renderStaffOrders();
       if (selectedOrderId) renderStaffDetail(staffOrders.find(order => order.id === selectedOrderId));
     }
+    window.dispatchEvent(new CustomEvent('gd:language', { detail: { language } }));
   }
+
+  window.addEventListener('orders:translations-ready', () => {
+    translateStatic();
+    window.dispatchEvent(new CustomEvent('gd:language', { detail: { language } }));
+  });
 
   $$('[data-language]').forEach(button => {
     button.addEventListener('click', () => setLanguage(button.dataset.language));
@@ -527,7 +591,23 @@
       option.textContent = `${address.label} · ${address.city}`;
       select.append(option);
     });
-    if ([...select.options].some(option => option.value === currentValue)) select.value = currentValue;
+    let pendingAddressId = '';
+    try {
+      pendingAddressId = localStorage.getItem('orders-pending-address') || '';
+    } catch (error) {
+      console.error('Unable to read the selected map address.', error);
+    }
+    const preferredValue = pendingAddressId || currentValue;
+    if ([...select.options].some(option => option.value === preferredValue)) {
+      select.value = preferredValue;
+      if (pendingAddressId) {
+        try {
+          localStorage.removeItem('orders-pending-address');
+        } catch (error) {
+          console.error('Unable to clear the selected map address.', error);
+        }
+      }
+    }
     $('#address-count').textContent = String(profile?.addresses.length || 0);
     $('#address-form button[type="submit"]').disabled = (profile?.addresses.length || 0) >= 10;
   }

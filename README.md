@@ -60,6 +60,7 @@ python3 -m venv .venv
 | 商品列表 | http://localhost:8091/products.html | 件号/OE 搜索、分类、车型筛选 |
 | 商品详情 | 从列表点“详情” | 稳定链接为 `product.html?id=<product_id>` |
 | 物流介绍 | http://localhost:8091/logistics.html | 现有物流展示页面 |
+| 顾客仓点与物流演示 | http://localhost:8092/logistics | 订单服务内的地图查询与俄罗斯路线演示 |
 | 询价单 | http://localhost:8091/procurement.html?view=rfq | 当前本地询价流程 |
 | ERPNext | http://localhost:8082 | 查看商品身份；不是前端开发入口 |
 | PIM 管理 | `.venv/bin/python deployment/manage.py pim` | 打开本机媒体后台 |
@@ -133,7 +134,7 @@ flowchart TD
 | `real_parts/runtime/pim/` | 去掉会话的 PIM 种子 | 初始化输入，不是管理员状态 |
 | `deployment/` | 部署、数据下载、启动脚本 | 按说明使用，不修改架构 |
 | `maintenance/` | 准入、更新、回滚、图库发布 | 商品负责人维护，不是网页接入入口 |
-| `assets/modules/orders/` | 顾客账户、商品收藏/询价、地址簿、岗位审核和人工物流前端 | 由 `services/orders/` 独立服务托管，勿经主站静态地址调用 |
+| `assets/modules/orders/` | 顾客账户、商品收藏/询价、地址簿、岗位审核、仓点地图和物流演示 | 由 `services/orders/` 独立服务托管，勿经主站静态地址调用 |
 | `assets/modules/support/` | 江安伦新增客服前端 | 建议新增位置，尚未含同学代码 |
 | `services/orders/` | 独立账户与询价审核 API | 与原 ERP/API 分开；运行及限制见目录 README |
 | `services/support/` | 如需要，放客服独立后端 | 与订单、ERP/API 分开；提供独立启动说明 |
@@ -149,13 +150,13 @@ flowchart TD
 | 成员 | 文档中的工作 | 在本项目的接入重点 |
 |---|---|---|
 | 崔映庭 | 公司网站、ERP 环境与真实商品资料、API、上架、独立图库 | 维护基础系统，处理公共导航与核心接口变更 |
-| 孟知雨 | 三语询价、地址簿、顾客账户、岗位审核和物流信息 | 已提供独立账户/询价服务；人工物流状态，地图服务暂不接入；只读现有商品 |
+| 孟知雨 | 三语询价、地址簿、顾客账户、岗位审核和物流信息 | 订单服务已迁入地图查询和物流演示；人工物流状态，无自动承运商同步；只读现有商品 |
 | 江安伦 | 客服对话、DeepSeek、转人工、人工接待与消息同步 | 新增客服入口、用户/坐席界面；模型 Key 和对话服务放独立后端 |
 
 ### 可直接做的事
 
 1. 订单模块在 `feature/orders-integration` 分支；客服模块使用独立分支 `feature/support-integration`。
-2. 订单前端放 `assets/modules/orders/`，服务端放 `services/orders/`；前端与自己的 API 同源运行在 8092，入口为 `http://localhost:8092/` 和 `/staff`。
+2. 订单前端放 `assets/modules/orders/`，服务端放 `services/orders/`；前端与自己的 API 同源运行在 8092，入口为 `http://localhost:8092/`、`/staff` 和 `/logistics`。
 3. 订单服务端只读调用主站 Catalog；勿在浏览器从 8092 直接 fetch 8091，也勿将模块页面当作主站 8091 的可运行订单入口。
 4. 询价使用现有 `product_id`，服务端重查 SKU、厂家件号和单位；不接受客户端价格或库存，不自行制造金额、库存和适配保证。
 5. 提供完整中/俄/英界面。语言键是 `localStorage.yx-language`，值 `zh` / `ru` / `en`；现有 `yx:language` 事件通过 `detail.language` 通知变化。手机窄屏也要验收。
@@ -164,7 +165,7 @@ flowchart TD
 ### 不能假设的事
 
 - 新建根 `orders.html` 或 `customer.html` 不会自动可用。主站服务只放行既有六个根 HTML，以及 `assets/`、`css/`、`js/` 下允许的静态类型；独立订单服务单独托管其页面。
-- 当前 CSP 限定同源脚本与请求。直接在 8091 页面请求另一个端口、在线模型或地图脚本会被拦截。不能关 CSP/CORS、暴露 ERP Key 解决。
+- 当前 CSP 限定同源脚本与请求；订单服务对地理编码/路线采用服务端代理，并仅允许 Esri 瓦片来源。不要在 8091 页面直接请求另一个端口、在线模型或任意地图服务，也不能关 CSP/CORS 或暴露 ERP Key 解决。
 - **不改核心的第一步**：模块使用同源只读 Catalog；或通过普通链接打开同学独立服务的完整页面，由该服务后端读取 Catalog。普通链接不自动共享账号、询价或消息状态。
 - 订单服务有自己的账户、审核和物流 API，但不共享主站登录或询价会话。若要求统一域名、统一登录或主站内嵌，需要负责人另行审查网关与认证方案，不自行改主站 `server.py`。
 - DeepSeek Key、手机号/地址、聊天内容不进 GitHub。顾客登录和 PIM 管理员是不同身份，不复用管理员口令。

@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import hmac
 import json
+import math
 import os
 import re
 import secrets
@@ -19,6 +20,8 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+
+from . import map_api
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -114,6 +117,8 @@ def initialize_database() -> None:
                 city TEXT NOT NULL,
                 address TEXT NOT NULL,
                 postcode TEXT NOT NULL,
+                latitude REAL,
+                longitude REAL,
                 is_default INTEGER NOT NULL DEFAULT 0,
                 created_at TEXT NOT NULL
             );
@@ -162,6 +167,13 @@ def initialize_database() -> None:
             CREATE INDEX IF NOT EXISTS order_audit_order_created_idx ON order_audit(order_id, created_at DESC);
             """
         )
+        address_columns = {
+            row["name"] for row in connection.execute("PRAGMA table_info(addresses)")
+        }
+        if "latitude" not in address_columns:
+            connection.execute("ALTER TABLE addresses ADD COLUMN latitude REAL")
+        if "longitude" not in address_columns:
+            connection.execute("ALTER TABLE addresses ADD COLUMN longitude REAL")
         connection.execute("DELETE FROM sessions WHERE expires_at <= ?", (time.time(),))
 
 
@@ -172,6 +184,27 @@ def clean_text(value: object, label: str, maximum: int, minimum: int = 1) -> str
     if not minimum <= len(value) <= maximum:
         raise ValueError(f"{label} must contain {minimum}-{maximum} characters.")
     return value
+
+
+def address_coordinates(payload: dict[str, Any]) -> tuple[float | None, float | None]:
+    if "latitude" not in payload and "longitude" not in payload:
+        return None, None
+    latitude = payload.get("latitude")
+    longitude = payload.get("longitude")
+    if latitude is None and longitude is None:
+        return None, None
+    if type(latitude) not in {int, float} or type(longitude) not in {int, float}:
+        raise ValueError("Provide both map coordinates as numbers.")
+    latitude_value = float(latitude)
+    longitude_value = float(longitude)
+    if (
+        not math.isfinite(latitude_value)
+        or not math.isfinite(longitude_value)
+        or abs(latitude_value) > 90
+        or abs(longitude_value) > 180
+    ):
+        raise ValueError("Map coordinates are outside valid ranges.")
+    return latitude_value, longitude_value
 
 
 def normalize_phone(value: object) -> str:
@@ -245,13 +278,15 @@ class OrdersHandler(BaseHTTPRequestHandler):
     sys_version = ""
 
     def log_message(self, fmt: str, *args: object) -> None:
-        sys.stderr.write(f"[{utc_now()}] {self.address_string()} {fmt % args}\n")
+        message = fmt % args
+        message = re.sub(r"(/api/(?:places|routes))\?[^\s\"]*", r"\1", message)
+        sys.stderr.write(f"[{utc_now()}] {self.address_string()} {message}\n")
 
     def end_headers(self) -> None:
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "same-origin")
         self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'")
+        self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' data: https://server.arcgisonline.com; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'")
         super().end_headers()
 
     def send_json(self, status: int, payload: object, headers: dict[str, str] | None = None) -> None:
@@ -385,6 +420,10 @@ class OrdersHandler(BaseHTTPRequestHandler):
                 session = self.require_session("customer")
                 if session:
                     self.customer_orders(session["account_id"])
+            elif path == "/api/places":
+                self.map_places(query)
+            elif path == "/api/routes":
+                self.map_route(query)
             elif path == "/api/catalog/products":
                 self.catalog_products(query)
             elif path.startswith("/api/catalog/products/"):
@@ -409,6 +448,8 @@ class OrdersHandler(BaseHTTPRequestHandler):
                 self.serve_file("index.html")
             elif path == "/staff":
                 self.serve_file("staff.html")
+            elif path == "/logistics":
+                self.serve_file("logistics.html")
             elif path in {"/products.html", "/product.html", "/logistics.html"}:
                 target = f"{MAIN_SITE_URL}{path}{'?' + parsed.query if parsed.query else ''}"
                 self.send_response(302)
@@ -639,7 +680,7 @@ class OrdersHandler(BaseHTTPRequestHandler):
                 self.send_json(401, {"error": "Customer account no longer exists."})
                 return
             addresses = [dict(row) for row in connection.execute(
-                "SELECT id,label,city,address,postcode,is_default,created_at FROM addresses WHERE customer_id = ? ORDER BY is_default DESC,created_at DESC",
+                "SELECT id,label,city,address,postcode,latitude,longitude,is_default,created_at FROM addresses WHERE customer_id = ? ORDER BY is_default DESC,created_at DESC",
                 (customer_id,),
             )]
             favorites = [row["product_id"] for row in connection.execute(
@@ -684,14 +725,49 @@ class OrdersHandler(BaseHTTPRequestHandler):
         data = catalog_get(f"/api/catalog/products?{params}")
         self.send_json(200, {"data": data})
 
+    def map_places(self, query: dict[str, list[str]]) -> None:
+        client = self.client_address[0]
+        if not rate_allowed("map-places", client, 30, 60):
+            self.send_json(429, {"error": "Too many place searches. Please wait before trying again."})
+            return
+        try:
+            places = map_api.search_places(
+                (query.get("q") or [""])[0],
+                (query.get("language") or ["en"])[0],
+            )
+        except map_api.MapProviderError as error:
+            self.send_json(502, {"error": str(error)})
+            return
+        self.send_json(200, {"places": places})
+
+    def map_route(self, query: dict[str, list[str]]) -> None:
+        client = self.client_address[0]
+        if not rate_allowed("map-routes", client, 60, 60):
+            self.send_json(429, {"error": "Too many route requests. Please wait before trying again."})
+            return
+        try:
+            route = map_api.driving_route({
+                key: (query.get(key) or [""])[0]
+                for key in ("fromLat", "fromLon", "toLat", "toLon")
+            })
+        except map_api.MapProviderError as error:
+            self.send_json(502, {"error": str(error)})
+            return
+        self.send_json(200, route)
+
     def add_address(self, customer_id: str) -> None:
         payload = self.read_json(8192)
+        if set(payload) - {"label", "city", "address", "postcode", "latitude", "longitude"}:
+            raise ValueError("Address contains unsupported fields.")
+        latitude, longitude = address_coordinates(payload)
         address = {
             "id": secrets.token_urlsafe(12),
             "label": clean_text(payload.get("label"), "Address label", 80),
             "city": clean_text(payload.get("city"), "City", 120),
             "address": clean_text(payload.get("address", ""), "Street address", 240, 0),
             "postcode": clean_text(payload.get("postcode", ""), "Postal code", 20, 0),
+            "latitude": latitude,
+            "longitude": longitude,
         }
         with connect() as connection:
             count = connection.execute(
@@ -702,15 +778,16 @@ class OrdersHandler(BaseHTTPRequestHandler):
                 return
             address["is_default"] = int(count == 0)
             connection.execute(
-                "INSERT INTO addresses(id,customer_id,label,city,address,postcode,is_default,created_at) VALUES(?,?,?,?,?,?,?,?)",
+                "INSERT INTO addresses(id,customer_id,label,city,address,postcode,latitude,longitude,is_default,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
                 (address["id"], customer_id, address["label"], address["city"], address["address"],
-                 address["postcode"], address["is_default"], utc_now()),
+                 address["postcode"], address["latitude"], address["longitude"], address["is_default"], utc_now()),
             )
         self.send_json(201, {"address": address})
 
     def update_address(self, address_id: str, customer_id: str) -> None:
         payload = self.read_json(8192)
-        if set(payload) != {"label", "city", "address", "postcode"}:
+        required_fields = {"label", "city", "address", "postcode"}
+        if not required_fields <= set(payload) or set(payload) - required_fields - {"latitude", "longitude"}:
             raise ValueError("Provide a complete set of address details.")
         address = {
             "label": clean_text(payload["label"], "Address label", 80),
@@ -718,11 +795,21 @@ class OrdersHandler(BaseHTTPRequestHandler):
             "address": clean_text(payload["address"], "Street address", 240, 0),
             "postcode": clean_text(payload["postcode"], "Postal code", 20, 0),
         }
-        with connect() as connection:
-            cursor = connection.execute(
+        if "latitude" in payload or "longitude" in payload:
+            latitude, longitude = address_coordinates(payload)
+            address.update({"latitude": latitude, "longitude": longitude})
+            update = (
+                "UPDATE addresses SET label=?,city=?,address=?,postcode=?,latitude=?,longitude=? WHERE customer_id=? AND id=?",
+                (address["label"], address["city"], address["address"], address["postcode"],
+                 latitude, longitude, customer_id, address_id),
+            )
+        else:
+            update = (
                 "UPDATE addresses SET label=?,city=?,address=?,postcode=? WHERE customer_id=? AND id=?",
                 (address["label"], address["city"], address["address"], address["postcode"], customer_id, address_id),
             )
+        with connect() as connection:
+            cursor = connection.execute(*update)
             if cursor.rowcount == 0:
                 self.send_json(404, {"error": "Saved address not found."})
                 return
@@ -792,7 +879,7 @@ class OrdersHandler(BaseHTTPRequestHandler):
             raise ValueError("Choose a saved delivery address.")
         with connect() as connection:
             address_row = connection.execute(
-                "SELECT label,city,address,postcode FROM addresses WHERE customer_id=? AND id=?",
+                "SELECT label,city,address,postcode,latitude,longitude FROM addresses WHERE customer_id=? AND id=?",
                 (customer_id, address_id),
             ).fetchone()
             if not address_row:
@@ -994,7 +1081,7 @@ class OrdersHandler(BaseHTTPRequestHandler):
         if root not in target.parents and target != root:
             self.send_json(404, {"error": "Page not found."})
             return
-        if not target.is_file() or target.suffix not in {".html", ".js", ".css", ".svg", ".png", ".webp"}:
+        if not target.is_file() or target.suffix not in {".html", ".js", ".css", ".svg", ".png", ".webp", ".txt"}:
             self.send_json(404, {"error": "Page not found."})
             return
         content_types = {
@@ -1004,6 +1091,7 @@ class OrdersHandler(BaseHTTPRequestHandler):
             ".svg": "image/svg+xml",
             ".png": "image/png",
             ".webp": "image/webp",
+            ".txt": "text/plain; charset=utf-8",
         }
         body = target.read_bytes()
         self.send_response(200)
