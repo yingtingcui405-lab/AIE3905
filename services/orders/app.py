@@ -29,6 +29,7 @@ WEB_ROOT = ROOT / "assets" / "modules" / "orders"
 DATABASE = Path(os.environ.get("ORDERS_DB", str(ROOT / "services" / "orders" / "state" / "orders.sqlite3")))
 CATALOG_BASE_URL = os.environ.get("CATALOG_BASE_URL", "http://127.0.0.1:8091").rstrip("/")
 MAIN_SITE_URL = os.environ.get("MAIN_SITE_URL", "http://localhost:8091").rstrip("/")
+SUPPORT_BASE_URL = os.environ.get("SUPPORT_BASE_URL", "http://127.0.0.1:8765").rstrip("/")
 SESSION_SECONDS = 7 * 24 * 60 * 60
 PBKDF2_ITERATIONS = 260_000
 ORDER_STATUSES = {"new", "review", "quoted", "confirmed", "declined", "closed"}
@@ -456,6 +457,11 @@ class OrdersHandler(BaseHTTPRequestHandler):
                 self.serve_file("staff.html")
             elif path == "/logistics":
                 self.serve_file("logistics.html")
+            elif path == "/support":
+                params = {key: query[key][0] for key in ("product_id", "lang") if key in query}
+                self.send_response(302)
+                self.send_header("Location", SUPPORT_BASE_URL + "/customer?" + urllib.parse.urlencode(params))
+                self.end_headers()
             elif path in {"/products.html", "/product.html", "/logistics.html"}:
                 target = f"{MAIN_SITE_URL}{path}{'?' + parsed.query if parsed.query else ''}"
                 self.send_response(302)

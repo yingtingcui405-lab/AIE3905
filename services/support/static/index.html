@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#142333"><title>汽配智询 · 本地客服工作台</title>
+  <link rel="stylesheet" href="/styles.css"><script src="/app.js" defer></script>
+</head>
+<body>
+<svg class="icon-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z"/><path d="M7 9h10M7 13h6"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><path d="m3 7 9-5 9 5-9 5-9-5ZM3 7v10l9 5 9-5V7M12 12v10M7.5 4.5l9 5"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><rect x="5" y="4" width="15" height="18" rx="2"/><path d="M9 4V2h7v2M9 10h7M9 15h7"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="m9 3 1-2h4l1 2 2 1 2-1 2 3-1 2v3l2 1v4l-2 1-1 2-2-1-3 1-1 2H9l-1-2-2-1-2 1-2-3 1-2v-3l-2-1V8l2-1 1-2 2 1Z" transform="translate(1 1) scale(.9)"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></symbol>
+<symbol id="i-car" viewBox="0 0 24 24"><path d="m4 10 2-6h12l2 6M3 10h18v9H3zM6 19v2m12-2v2M6 14h2m8 0h2"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path d="M3 5v14M7 5v14M11 5v14M14 5v14M18 5v14M21 5v14"/></symbol>
+<symbol id="i-stock" viewBox="0 0 24 24"><path d="M3 21V10h18v11M2 10l10-8 10 8M7 21v-6h10v6M11 15v6"/></symbol>
+<symbol id="i-truck" viewBox="0 0 24 24"><path d="M2 4h13v13H2zM15 9h4l3 5v3h-7"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 2 8 3v7c0 5-8 10-8 10S4 17 4 12V5l8-3Z"/><path d="m8 11 3 3 5-5"/></symbol>
+<symbol id="part-disc" viewBox="0 0 320 260"><defs><linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e8edf0"/><stop offset=".5" stop-color="#bdc8d1"/><stop offset="1" stop-color="#899aa8"/></linearGradient></defs><ellipse cx="159" cy="225" rx="104" ry="10" fill="#24394d" opacity=".06"/><g transform="translate(160 124) rotate(-22)"><circle r="94" fill="url(#metal)" stroke="#b4c0ca" stroke-width="2"/><circle r="85" fill="none" stroke="#eef2f5" stroke-width="1"/><circle r="78" fill="none" stroke="#a2b1be"/><circle r="58" fill="none" stroke="#e4eaf0" stroke-width="2"/><circle r="45" fill="#7c8f9f" stroke="#dce4e9" stroke-width="5"/><circle r="29" fill="#eaf0f3" stroke="#667b8f" stroke-width="3"/><g fill="#718697"><circle cx="0" cy="-69" r="4"/><circle cx="34" cy="-60" r="4"/><circle cx="60" cy="-34" r="4"/><circle cx="69" cy="0" r="4"/><circle cx="60" cy="34" r="4"/><circle cx="34" cy="60" r="4"/><circle cx="0" cy="69" r="4"/><circle cx="-34" cy="60" r="4"/><circle cx="-60" cy="34" r="4"/><circle cx="-69" cy="0" r="4"/><circle cx="-60" cy="-34" r="4"/><circle cx="-34" cy="-60" r="4"/></g><g fill="#445d72" stroke="#d4dee6" stroke-width="2"><circle cx="0" cy="-37" r="5"/><circle cx="35" cy="-11" r="5"/><circle cx="22" cy="30" r="5"/><circle cx="-22" cy="30" r="5"/><circle cx="-35" cy="-11" r="5"/></g><path d="M59-61q27-9 39 13l11 53q0 18-24 20L71-2Z" fill="#d6743b" stroke="#ba5927" stroke-width="3"/><path d="m74-44 12-3 10 42-12 3Z" fill="#f19b63"/><path d="M-110 90h65M-89 105h30" stroke="#c9d3db" stroke-width="2"/></g></symbol>
+</defs></svg>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="/" aria-label="汽配智询首页"><span class="brand-mark">汽<span>+</span></span><span class="brand-copy"><strong>汽配智询</strong><small>PARTS DESK</small></span></a>
+    <button class="new-chat primary" id="newChat" aria-label="新建咨询"><svg><use href="#i-plus"/></svg><span>新建咨询</span></button>
+    <nav class="main-nav" aria-label="主导航"><a class="nav-item" href="/accounts">员工账号管理</a><button id="staffLogout" class="nav-item">退出员工登录</button>
+      <a class="nav-item" href="/customer" target="_blank"><span>顾客咨询页面 ↗</span></a>
+      <a class="nav-item" href="/agent"><span>人工客服接待台</span></a>
+      <button class="nav-item active" id="navChat" aria-label="咨询工作台"><svg><use href="#i-chat"/></svg><span>咨询工作台</span><i></i></button>
+      <button class="nav-item" id="openLibrary" aria-label="配件资料库"><svg><use href="#i-grid"/></svg><span>配件资料库</span><small id="productCount">—</small></button>
+      <button class="nav-item" id="openIssues" aria-label="待处理事项"><svg><use href="#i-list"/></svg><span>待处理事项</span><small id="issueCount">—</small></button>
+    </nav>
+    <div class="history-block"><div class="side-label"><span>最近咨询</span><small>本机记录</small></div><div id="sessionList" class="session-list"></div></div>
+    <div class="sidebar-bottom"><button class="nav-item" id="openSettings" aria-label="连接设置"><svg><use href="#i-settings"/></svg><span>连接设置</span><span class="status-dot" id="settingsDot"></span></button><div class="local-account"><span class="avatar">本</span><div><strong>本地工作台</strong><small>单用户 · 数据存于本机</small></div></div></div>
+  </aside>
+  <div class="mobile-scrim" id="mobileScrim"></div>
+  <main class="workspace">
+    <header class="topbar"><div class="topbar-title"><button class="icon-btn mobile-menu" id="menuToggle" aria-label="展开导航"><svg><use href="#i-menu"/></svg></button><div><div class="breadcrumb">WORKSPACE <span>/</span> 咨询工作台</div><h1 id="sessionTitle">销售咨询</h1></div></div><div class="top-actions"><span class="local-pill"><i></i> 本机存储</span><a id="exportChat" aria-label="导出对话" class="secondary compact" download><svg><use href="#i-download"/></svg><span>导出对话</span></a><button class="icon-btn detail-toggle" id="detailToggle" aria-label="当前配件详情"><svg><use href="#i-grid"/></svg></button></div></header>
+    <div class="chat-layout"><section class="chat-panel" aria-label="客服对话">
+      <div class="connection-strip"><span><i id="connectionDot"></i><strong id="connectionText">正在连接本地服务</strong><span id="connectionModel"></span></span><button class="text-btn" id="connectionSettings">连接设置 <span>↗</span></button></div>
+      <div class="conversation-scroll" id="conversationScroll">
+        <div class="welcome" id="welcome"><div class="eyebrow"><span></span> 汽配销售 · 智能咨询助手</div><h2>每一次咨询，<br>都有据可依<span>。</span></h2><p class="welcome-lead">选择配件、补充车辆信息，让咨询从可靠的资料开始。</p>
+          <div class="quick-grid">
+            <button class="quick-card" data-prompt="请帮我核验当前配件的车型适配。请先列出需要我提供的品牌、车型、年款、排量或发动机型号及已核实的原厂 OE 编号；资料不足时请说明无法确认。"><span class="quick-icon"><svg><use href="#i-car"/></svg></span><strong>车型适配</strong><small>核对车型、年款与发动机</small><span class="quick-arrow">↗</span></button>
+            <button class="quick-card" data-prompt="请帮我核对当前配件的原厂 OE 编号与配件编号，区分店铺 SKU 和原厂 OE 编号。缺少可靠编号时请追问，不能推测替代关系。"><span class="quick-icon"><svg><use href="#i-code"/></svg></span><strong>编号核对</strong><small>区分 OE 编号与店铺 SKU</small><span class="quick-arrow">↗</span></button>
+            <button class="quick-card" data-prompt="请依据当前配件资料说明价格、库存和包装数量。没有已核实的数据请明确无法确认；本工作台没有接入实时库存。"><span class="quick-icon"><svg><use href="#i-stock"/></svg></span><strong>报价库存</strong><small>依据已录入资料确认信息</small><span class="quick-arrow">↗</span></button>
+            <button class="quick-card" data-prompt="我想咨询当前配件的发货安排或售后处理。请先了解具体问题，只依据已有资料说明，未提供政策时不要编造时效或退款承诺，也不要声称已经通知人工。"><span class="quick-icon"><svg><use href="#i-truck"/></svg></span><strong>发货售后</strong><small>梳理需求，记录待处理事项</small><span class="quick-arrow">↗</span></button>
+          </div>
+          <div class="welcome-note"><svg><use href="#i-shield"/></svg><p>适配结论需要可靠依据。示例资料未核实，<br class="wide-only">不会作为承诺“通用”或“一定能装”的依据。</p></div>
+        </div>
+        <div class="messages" id="messages" aria-live="polite"></div>
+        <div class="thinking" id="thinking" hidden><span class="loading-ring"></span><span>正在请求 DeepSeek，请稍候…</span></div>
+      </div>
+      <div class="composer-wrap"><div class="context-line"><button class="context-chip" id="chooseContext"><svg><use href="#i-grid"/></svg><span id="contextLabel">选择参考配件</span><span>＋</span></button><button class="text-btn save-issue" id="saveIssue">记录待处理问题</button></div><form id="chatForm" class="composer"><label class="sr-only" for="messageInput">咨询内容</label><textarea id="messageInput" rows="2" maxlength="4000" placeholder="描述您的问题，或提供车型、年款、发动机型号及 OE 编号…"></textarea><div class="composer-footer"><span>Enter 发送 <span class="key-separator">·</span> Shift + Enter 换行</span><button class="primary send-btn" id="sendButton" type="submit"><span>发送</span><svg><use href="#i-arrow"/></svg></button></div></form><p class="composer-note">客服回答由 DeepSeek 生成，请结合原厂资料复核。未接入订单、实时库存或在线人工。</p></div>
+    </section>
+    <aside class="detail-panel" id="detailPanel"><div class="detail-heading"><div><span class="eyebrow">REFERENCE</span><h2>当前配件</h2></div><button class="text-btn" id="changeProduct">选择配件 <span>↗</span></button><button class="icon-btn close-detail" id="closeDetail" aria-label="关闭配件详情"><svg><use href="#i-close"/></svg></button></div><div id="productDetail" class="product-detail"></div><div class="reference-footer"><svg><use href="#i-shield"/></svg><p>仅发送当前相关配件资料与必要聊天历史。基础版支持人工选择及明确名称 / SKU 匹配，暂无语义检索或自动适配核验。</p></div></aside>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<dialog id="libraryDialog" class="dialog library-dialog"><div class="dialog-head"><div><div class="eyebrow">PARTS LIBRARY</div><h2>配件资料库</h2><p>按名称或 SKU 查找，选择后作为当前咨询参考。</p></div><button class="icon-btn" data-close="libraryDialog" aria-label="关闭配件库"><svg><use href="#i-close"/></svg></button></div><div class="library-toolbar"><label class="search-field"><svg><use href="#i-search"/></svg><input id="productSearch" type="search" placeholder="搜索配件名称 / SKU" aria-label="搜索配件名称或SKU"></label><select id="categoryFilter" aria-label="分类筛选"><option value="">全部分类</option></select><a class="secondary" href="/api/import-template" download="商品导入模板.json"><svg><use href="#i-download"/></svg>下载模板</a><button class="primary" id="importButton">导入 JSON</button><input id="importFile" type="file" accept=".json,application/json" hidden></div><div class="import-notice" id="importNotice" role="status" hidden></div><div class="table-wrap"><table><thead><tr><th>配件名称 / SKU</th><th>分类 / 品牌</th><th>适配状态</th><th>价格 / 库存</th><th>操作</th></tr></thead><tbody id="productRows"></tbody></table></div><div class="pagination"><span id="pageSummary">加载中…</span><div><button id="previousPage" class="secondary" aria-label="上一页">← 上一页</button><span id="pageNumber">1 / 1</span><button id="nextPage" class="secondary" aria-label="下一页">下一页 →</button></div></div><div class="dialog-footnote">按唯一 SKU 新增或更新，未包含的商品保留。全文件校验通过后统一写入；不会部分导入。</div></dialog>
+<dialog id="settingsDialog" class="dialog settings-dialog"><div class="dialog-head"><div><div class="eyebrow">CONNECTION</div><h2>DeepSeek 连接设置</h2><p>密钥仅通过本机后端调用官方 API。</p></div><button class="icon-btn" data-close="settingsDialog" aria-label="关闭连接设置"><svg><use href="#i-close"/></svg></button></div><form id="settingsForm" class="settings-form"><div class="setting-status"><i class="status-dot" id="keyStatusDot"></i><span id="keyStatus">未配置密钥</span></div><label for="apiKey">API 密钥</label><input id="apiKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="在此输入 DeepSeek API Key" maxlength="512"><p class="field-help">留空保留现有密钥。密钥不写入前端代码或聊天记录；请勿在聊天框粘贴密钥。</p><label for="modelSelect">模型</label><select id="modelSelect"><option value="deepseek-flash">DeepSeek Flash · 日常咨询</option><option value="deepseek-v4-pro">DeepSeek V4 Pro</option></select><div class="endpoint-info"><span>官方接口</span><code>https://api.deepseek.com/chat/completions</code><small>模型名称及参数按开发时的 DeepSeek 官方文档配置。</small></div><div id="settingsNotice" class="form-notice" role="status" hidden></div><div class="settings-actions"><button class="text-btn danger" id="clearKey" type="button">清除已保存密钥</button><div><button class="secondary" id="testConnection" type="button">测试连接</button><button class="primary" id="saveSettings" type="submit">保存设置</button></div></div></form><div class="dialog-footnote">测试连接会真实调用 DeepSeek，可能产生 API 费用。未配置或调用失败时仅显示系统错误，不生成替代客服回答。</div></dialog>
+<dialog id="issuesDialog" class="dialog issues-dialog"><div class="dialog-head"><div><div class="eyebrow">FOLLOW UP</div><h2>待处理事项</h2><p>保存在本机，供您后续跟进；不会自动通知或转接人工。</p></div><button class="icon-btn" data-close="issuesDialog" aria-label="关闭待处理事项"><svg><use href="#i-close"/></svg></button></div><div class="issues-layout"><form id="issueForm" class="issue-form"><h3>记录新问题</h3><label for="issueTitle">问题标题</label><input id="issueTitle" required maxlength="120" placeholder="例如：待核实制动盘 OE 编号"><label for="issueDetails">详细信息</label><textarea id="issueDetails" required maxlength="4000" rows="6" placeholder="记录车型、配件、需要核实的信息和后续处理…"></textarea><label class="checkbox-label"><input id="linkIssueSession" type="checkbox" checked>关联当前咨询</label><button class="primary" type="submit" id="saveIssueButton">保存待处理问题</button><div id="issueNotice" class="form-notice" role="status" hidden></div></form><div class="issues-list-wrap"><div class="issues-list-heading"><h3>问题记录</h3><select id="issueFilter" aria-label="问题状态筛选"><option value="open">待处理</option><option value="closed">已处理</option><option value="all">全部</option></select></div><div id="issueList" class="issue-list"></div></div></div></dialog>
+</body>
+</html>

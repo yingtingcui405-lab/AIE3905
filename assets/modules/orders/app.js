@@ -29,7 +29,7 @@
       brand: 'Бренд', price: 'Цена', stock: 'Наличие', priceUnknown: 'по запросу',
       stockUnknown: 'неизвестно', inStock: 'в наличии по каталогу', outOfStock: 'нет в наличии по каталогу',
       addToInquiry: 'Добавить в запрос', added: 'Добавлено', addFavorite: 'В избранное',
-      removeFavorite: 'Убрать', openProduct: 'Открыть товар', noProducts: 'Товары не найдены.',
+      removeFavorite: 'Убрать', openProduct: 'Открыть товар', askProduct: 'Спросить о товаре', noProducts: 'Товары не найдены.',
       searchError: 'Не удалось загрузить каталог. Проверьте доступность основного сайта.',
       signInRequired: 'Войдите или создайте аккаунт, чтобы сохранять товары и отправлять запросы.',
       noItems: 'Добавьте товары из каталога, чтобы подготовить запрос.',
@@ -108,7 +108,7 @@
       brand: 'Brand', price: 'Price', stock: 'Availability', priceUnknown: 'on request',
       stockUnknown: 'unknown', inStock: 'catalogue: in stock', outOfStock: 'catalogue: out of stock',
       addToInquiry: 'Add to inquiry', added: 'Added', addFavorite: 'Save favourite',
-      removeFavorite: 'Remove', openProduct: 'Open product', noProducts: 'No matching products.',
+      removeFavorite: 'Remove', openProduct: 'Open product', askProduct: 'Ask about this part', noProducts: 'No matching products.',
       searchError: 'Could not load the catalogue. Check that the main site is available.',
       signInRequired: 'Sign in or create an account to save products and submit inquiries.',
       noItems: 'Add catalogue products to prepare an inquiry.',
@@ -187,7 +187,7 @@
       brand: '品牌', price: '价格', stock: '库存', priceUnknown: '需询价确认',
       stockUnknown: '未知', inStock: '目录显示有货', outOfStock: '目录显示无货',
       addToInquiry: '加入询价', added: '已加入', addFavorite: '收藏',
-      removeFavorite: '取消收藏', openProduct: '查看商品', noProducts: '没有找到匹配商品。',
+      removeFavorite: '取消收藏', openProduct: '查看商品', askProduct: '咨询这件商品', noProducts: '没有找到匹配商品。',
       searchError: '无法加载商品目录，请检查主站服务是否运行。',
       signInRequired: '登录或创建账户后即可收藏商品并提交询价。',
       noItems: '请从商品目录添加商品后再提交询价。',
@@ -480,7 +480,10 @@
     favorite.setAttribute('aria-label', t('addFavorite'));
     favorite.title = t('addFavorite');
     favorite.addEventListener('click', () => saveFavorite(product.product_id));
-    actions.append(link, add, favorite);
+    const consult = element('a', 'text-action', t('askProduct'));
+    consult.href = '/support?' + new URLSearchParams({product_id: product.product_id, lang: language});
+    actions.append(link, consult);
+    if (customer) actions.append(add, favorite);
     card.append(identity, facts, actions);
     return card;
   }
@@ -764,6 +767,7 @@
 
   function showCustomer(customerData) {
     customer = customerData;
+    renderProducts(products, $('#product-results'));
     csrfToken = customerData.csrfToken || csrfToken;
     $('#auth-panel').hidden = true;
     $('#account-panel').hidden = false;
@@ -888,6 +892,7 @@
       try {
         await api('/api/logout', { method: 'POST', body: '{}' });
         customer = null;
+        renderProducts(products, $('#product-results'));
         csrfToken = '';
         $('#account-panel').hidden = true;
         $('#auth-panel').hidden = false;

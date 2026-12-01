@@ -49,14 +49,14 @@ class Deployment:
     def prepare(self, erp_port, web_port):
         if self.settings:
             return
-        ports = (erp_port, web_port, 8092)
+        ports = (erp_port, web_port, 8092, 8765)
         if len(set(ports)) != len(ports) or not all(port_free(port) for port in ports):
-            raise RuntimeError('A required port (ERP, website, or orders on 8092) is already used; existing services were not changed.')
+            raise RuntimeError('A required port (ERP, website, orders on 8092, or support on 8765) is already used; existing services were not changed.')
         self.state.mkdir(parents=True, exist_ok=True)
         self.state.chmod(0o700)
         instance = secrets.token_hex(16)
         self.settings = dict(instance_id=instance, project_name='gdstar-' + instance[:12],
-                             erp_port=erp_port, web_port=web_port, orders_port=8092,
+                             erp_port=erp_port, web_port=web_port, orders_port=8092, support_port=8765,
                              site='gdstar.local', installed=False)
         write(self.state / 'settings.json', self.settings)
         write(self.state / 'private.json', dict(db_password=secrets.token_urlsafe(32),
@@ -208,6 +208,7 @@ class Deployment:
         write(self.state / 'settings.json', self.settings)
         self.start_api()
         self.setup_orders_staff()
+        self.start_support_api()
         self.start_orders_api()
         print('Installed. ERP Administrator password is in ' + str(self.state / 'private.json') + '. Do not share this file.')
 
@@ -237,17 +238,41 @@ class Deployment:
                        cwd=ROOT, check=True)
 
     def start_orders_api(self):
-        if self.orders_healthy():
-            print('Orders portal already running: http://localhost:' + str(self.orders_port()))
-            return
-        if not port_free(self.orders_port()):
-            raise RuntimeError('Orders port belongs to an unverified service; nothing was stopped')
-        logfile = self.state / 'orders.log'
+        port = self.orders_port()
         environment = os.environ.copy()
-        catalog_url = 'http://127.0.0.1:' + str(self.settings['web_port'])
-        environment['CATALOG_BASE_URL'] = catalog_url
+        environment['CATALOG_BASE_URL'] = 'http://127.0.0.1:' + str(self.settings['web_port'])
         environment['MAIN_SITE_URL'] = 'http://localhost:' + str(self.settings['web_port'])
-        command = [sys.executable, '-m', 'services.orders.app', 'serve', '--port', str(self.orders_port())]
+        environment['SUPPORT_BASE_URL'] = 'http://127.0.0.1:' + str(self.support_port())
+        command = [sys.executable, '-m', 'services.orders.app', 'serve', '--port', str(port)]
+        self.start_managed_service('orders', port, command, environment, self.orders_healthy)
+
+    def support_port(self):
+        return int(self.settings.get('support_port', 8765))
+
+    def support_healthy(self):
+        try:
+            url = f'http://127.0.0.1:{self.support_port()}/healthz'
+            with urllib.request.urlopen(url, timeout=2) as response:
+                data = json.load(response)
+            return data.get('service') == 'autoparts-desk' and data.get('status') == 'ok'
+        except (OSError, ValueError):
+            return False
+
+    def start_support_api(self):
+        port = self.support_port()
+        environment = os.environ.copy()
+        environment['CATALOG_BASE_URL'] = 'http://127.0.0.1:' + str(self.settings['web_port'])
+        command = [sys.executable, str(ROOT / 'services/support/service.py'), '--port', str(port),
+                   '--data-dir', str(self.state / 'support')]
+        self.start_managed_service('support', port, command, environment, self.support_healthy)
+
+    def start_managed_service(self, name, port, command, environment, healthy):
+        if healthy():
+            print(f'{name} already running: http://localhost:{port}')
+            return
+        if not port_free(port):
+            raise RuntimeError(f'{name} port already in use')
+        logfile = self.state / (name + '.log')
         options = {}
         if os.name == 'nt':
             options['creationflags'] = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
@@ -256,14 +281,14 @@ class Deployment:
         with logfile.open('ab') as log:
             process = subprocess.Popen(command, cwd=ROOT, env=environment, stdin=subprocess.DEVNULL,
                                        stdout=log, stderr=log, **options)
-        record = self.state / 'orders-process.json'
-        write(record, dict(pid=process.pid, python=sys.executable, port=self.orders_port()))
+        record = self.state / (name + '-process.json')
+        write(record, dict(pid=process.pid, python=sys.executable, port=port))
         for attempt in range(30):
             if process.poll() is not None:
                 record.unlink(missing_ok=True)
-                raise RuntimeError('Orders service did not start; inspect ' + str(logfile))
-            if self.orders_healthy():
-                print('Orders portal: http://localhost:' + str(self.orders_port()))
+                raise RuntimeError(name + ' service did not start; inspect ' + str(logfile))
+            if healthy():
+                print(f'{name}: http://localhost:{port}')
                 return
             time.sleep(1)
         process.terminate()
@@ -273,10 +298,13 @@ class Deployment:
             process.kill()
             process.wait()
         record.unlink(missing_ok=True)
-        raise RuntimeError('Orders service startup timed out; inspect ' + str(logfile))
+        raise RuntimeError(name + ' startup timed out; inspect ' + str(logfile))
 
     def stop_orders_api(self):
-        record = self.state / 'orders-process.json'
+        self.stop_managed_service('orders')
+
+    def stop_managed_service(self, name):
+        record = self.state / (name + '-process.json')
         if not record.exists():
             return
         managed = read(record)
@@ -286,8 +314,10 @@ class Deployment:
         command = result.stdout.strip()
         if command:
             expected = '-m services.orders.app serve --port ' + str(managed['port'])
+            if name == 'support':
+                expected = f"{ROOT / 'services/support/service.py'} --port {managed['port']} --data-dir {self.state / 'support'}"
             if managed['python'] not in command or expected not in command:
-                raise RuntimeError('Process does not match this orders service record; nothing was stopped')
+                raise RuntimeError('Process does not match this service record; nothing was stopped')
             os.kill(pid, signal.SIGTERM)
         record.unlink()
 
@@ -336,9 +366,11 @@ class Deployment:
         self.configuration()
         self.start_api()
         self.setup_orders_staff()
+        self.start_support_api()
         self.start_orders_api()
 
     def stop(self):
+        self.stop_managed_service('support')
         self.stop_orders_api()
         record = self.state / 'process.json'
         if record.exists():
@@ -371,6 +403,7 @@ class Deployment:
         print('ERP: http://localhost:' + str(self.settings['erp_port']))
         print('Website: http://localhost:' + str(self.settings['web_port']))
         print('Orders service ready: ' + str(self.orders_healthy()))
+        print('Support service ready: ' + str(self.support_healthy()))
 
     def pim(self):
         self.start()

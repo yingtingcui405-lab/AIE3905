@@ -59,6 +59,20 @@
       </div>
     </section>
 
+    <section class="panel catalog-panel">
+      <div class="panel-heading">
+        <div><p class="eyebrow" data-i18n="catalogEyebrow">LIVE CATALOGUE</p><h3 data-i18n="browseParts">Browse parts</h3></div>
+        <a href="/products.html" data-i18n="openMainCatalog">Open main catalogue</a>
+      </div>
+      <form id="catalog-search" class="search-form">
+        <label class="sr-only" for="catalog-query" data-i18n="searchParts">Search parts, SKU or manufacturer number</label>
+        <input id="catalog-query" type="search" maxlength="100" placeholder="Search parts, SKU or manufacturer number" data-i18n-placeholder="searchParts">
+        <button class="button button-dark" type="submit" data-i18n="search">Search</button>
+      </form>
+      <p id="catalog-status" class="notice" role="status" aria-live="polite"></p>
+      <div id="product-results" class="product-grid"></div>
+    </section>
+
     <section class="account" id="account-panel" hidden>
       <div class="account-heading">
         <div>
@@ -70,18 +84,7 @@
       </div>
 
       <div class="account-grid">
-        <section class="panel catalog-panel">
-          <div class="panel-heading">
-            <div><p class="eyebrow" data-i18n="catalogEyebrow">LIVE CATALOGUE</p><h3 data-i18n="browseParts">Browse parts</h3></div>
-            <a href="/products.html" data-i18n="openMainCatalog">Open main catalogue</a>
-          </div>
-          <form id="catalog-search" class="search-form">
-            <label class="sr-only" for="catalog-query" data-i18n="searchParts">Search parts, SKU or manufacturer number</label>
-            <input id="catalog-query" type="search" maxlength="100" placeholder="Search parts, SKU or manufacturer number" data-i18n-placeholder="searchParts">
-            <button class="button button-dark" type="submit" data-i18n="search">Search</button>
-          </form>
-          <p id="catalog-status" class="notice" role="status" aria-live="polite"></p>
-          <div id="product-results" class="product-grid"></div>
+        <section class="panel">
           <div class="quote-box">
             <div class="panel-heading"><div><p class="eyebrow" data-i18n="inquiryDraft">INQUIRY DRAFT</p><h3 data-i18n="requestQuote">Request a quotation</h3></div><span id="quote-count" class="count">0</span></div>
             <div id="quote-items" class="quote-items"></div>
