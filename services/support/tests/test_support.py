@@ -9,7 +9,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from server import App, AppError, make_server
-from catalog_client import product_context
+from catalog_client import part_number, product_context
 import json
 import urllib.request
 import urllib.error
@@ -100,6 +100,8 @@ class SupportTests(unittest.TestCase):
         self.assertIn('0001-R', result['messages'][-1]['content'])
 
     def test_catalog_detail_contract(self):
+        self.assertEqual(part_number('请查厂家件号 0 242 240 715，库存呢？'), '0 242 240 715')
+        self.assertEqual(part_number('0 242 240 715'), '0 242 240 715')
         data = {'product_id':'part-3', 'sku':'003', 'manufacturer_part_number':'003-L',
                 'price':None, 'availability':{'quantity_available':None}}
         with patch('catalog_client.urllib.request.urlopen',

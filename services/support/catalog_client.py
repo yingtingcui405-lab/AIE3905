@@ -10,6 +10,10 @@ from http.client import HTTPException
 
 def part_number(text):
     """Accept an explicit identifier or a part-like token in a question."""
+    grouped_text = re.sub(r'\b(?:OE|SKU)\b', ' ', text, flags=re.I)
+    grouped = re.search(r'(?<![A-Za-z0-9])(?:[A-Z]{1,2}[ \t]+)?\d{1,5}(?:[ \t]+\d{1,5}){2,}(?![A-Za-z0-9])', grouped_text)
+    if grouped:
+        return grouped.group().strip()
     marked = re.search(r'(?:件号|编号|SKU|OE)\s*[:：]?\s*([A-Za-z0-9][A-Za-z0-9._/-]{1,99})', text, re.I)
     if marked:
         return marked.group(1).rstrip('.')

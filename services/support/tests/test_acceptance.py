@@ -102,9 +102,15 @@ class AcceptanceTests(unittest.TestCase):
         return status, json.loads(blob.decode("utf-8-sig"))
 
     def config(self):
-        status, config = self.call("POST", "/api/settings", {"api_key": TEST_KEY, "model": "deepseek-flash"})
+        settings = {"model": "deepseek-flash"}
+        if os.name == "nt":
+            settings["api_key"] = TEST_KEY
+        else:
+            os.environ["DEEPSEEK_API_KEY"] = TEST_KEY
+        status, config = self.call("POST", "/api/settings", settings)
         self.assertEqual(status, 200, config)
         self.assertTrue(config["configured"])
+        self.assertEqual(config["key_source"], "saved" if os.name == "nt" else "environment")
         self.assertNotIn(TEST_KEY, json.dumps(config))
         return config
 
