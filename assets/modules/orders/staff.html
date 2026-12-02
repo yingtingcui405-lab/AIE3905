@@ -7,19 +7,23 @@
   <title>GD-STAR · Staff workspace</title>
   <link rel="stylesheet" href="/assets/modules/orders/style.css">
   <script src="/assets/modules/orders/app.js" defer></script>
+  <link rel="stylesheet" href="/css/unified-shell.css">
+  <script src="/js/unified-shell.js" defer></script>
 </head>
 <body data-page="staff">
   <a class="skip-link" href="#main" data-i18n="skip">Перейти к содержимому</a>
-  <header class="topbar">
-    <a class="brand" href="/" aria-label="GD-STAR">
-      <span class="brand-mark" aria-hidden="true">G</span>
-      <span><strong>GD-STAR</strong><small>STAFF WORKSPACE</small></span>
+  <header id="site-header" class="topbar">
+    <a class="brand" href="/index.html" aria-label="GD-STAR">
+      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3 39 23 60 23 43 36 50 57 32 44 14 57 21 36 4 23 25 23Z" fill="currentColor"/></svg>
+      <span><strong>GD-STAR</strong><small data-i18n="staffBrand">STAFF WORKSPACE</small></span>
     </a>
-    <nav class="topnav" aria-label="Main navigation">
-      <a href="/" data-i18n="customerPortal">Customer portal</a>
+    <nav class="topnav" data-i18n-aria="navLabel" aria-label="Main navigation">
+      <a href="/index.html" data-i18n="companyLink">Company</a>
       <a href="/products.html" data-i18n="catalogLink">Catalogue</a>
+      <a href="/logistics.html" data-i18n="siteLogistics">Logistics</a>
+      <a href="/account" data-i18n="customerPortal">My account</a>
     </nav>
-    <div class="language-switch" role="group" aria-label="Language">
+    <div class="language-switch" role="group" data-i18n-aria="languageLabel" aria-label="Language">
       <button type="button" data-language="ru">RU</button>
       <button type="button" data-language="zh">中文</button>
       <button type="button" data-language="en">EN</button>
@@ -28,7 +32,7 @@
   <main id="main">
     <section class="intro staff-intro">
       <div><p class="eyebrow" data-i18n="staffEyebrow">STAFF WORKSPACE</p><h1 data-i18n="staffTitle">Inquiry<br><em>review.</em></h1><p class="intro-copy" data-i18n="staffIntro">Review requests by department, record checks and update manually maintained shipment progress.</p></div>
-      <p class="prototype-note" data-i18n="staffBoundary">Local course prototype. No ERP writes, stock reservations, payments or carrier synchronization.</p>
+      <p class="prototype-note" data-i18n="staffBoundary">Review results are saved in this workspace. A request does not create a sale, inventory reservation, payment or carrier booking.</p>
     </section>
     <section id="staff-login-panel" class="auth-panel">
       <div class="auth-copy"><p class="eyebrow" data-i18n="staffAccess">STAFF ACCESS</p><h2 data-i18n="staffSignIn">Sign in to your workspace</h2><p data-i18n="staffLoginHelp">Accounts are provisioned by the service operator. There are no default staff passwords.</p></div>

@@ -68,7 +68,9 @@ class Routes:
             if match:
                 if match[2]: return self.send(200,self.app.export(match[1]),'text/markdown; charset=utf-8','conversation-'+match[1]+'.md')
                 return self.send(200,self.app.session(match[1]))
-            allowed={'/':'index.html','/index.html':'index.html','/app.js':'app.js','/styles.css':'styles.css','/favicon.svg':'favicon.svg','/customer':'customer.html','/agent':'agent.html','/support.js':'support.js','/support.css':'support.css','/login':'login.html','/accounts':'accounts.html','/auth.js':'auth.js'}
+            if path.startswith('/assets/modules/support/'):
+                path = '/' + path.removeprefix('/assets/modules/support/')
+            allowed={'/':'index.html','/index.html':'index.html','/app.js':'app.js','/styles.css':'styles.css','/favicon.svg':'favicon.svg','/customer':'customer.html','/agent':'agent.html','/support.js':'support.js','/support.css':'support.css','/login':'login.html','/accounts':'accounts.html','/auth.js':'auth.js','/shared.js':'shared.js'}
             if path in allowed:
                 f=ROOT/'static'/allowed[path]
                 if path in ('/','/index.html','/agent','/accounts'):

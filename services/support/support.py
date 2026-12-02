@@ -7,7 +7,8 @@ import sys
 import threading
 import uuid
 from datetime import datetime, timezone
-from catalog_client import part_number, product_context, search_number
+from catalog_client import part_number, product_context, search_number, model_context
+from support_locale import language, text
 
 
 class Support:
@@ -28,13 +29,15 @@ class Support:
                     UNIQUE(thread_id, request_id, role));
             ''')
             columns = {row[1] for row in db.execute('PRAGMA table_info(support_threads)')}
+            if 'language' not in columns:
+                db.execute("ALTER TABLE support_threads ADD COLUMN language TEXT NOT NULL DEFAULT 'zh'")
             if 'product_json' not in columns:
                 db.execute('ALTER TABLE support_threads ADD COLUMN product_json TEXT')
             interrupted = [r[0] for r in db.execute("""SELECT t.id FROM support_threads t
                 WHERE t.status='bot' AND (SELECT m.role FROM support_messages m
                 WHERE m.thread_id=t.id ORDER BY m.id DESC LIMIT 1)='customer'""")]
         for sid in interrupted:
-            self.change(sid, 'waiting', '服务重启，回复中断', '上次机器人回复因服务中断未完成，已进入人工服务队列。')
+            self.change(sid, 'waiting', 'restart_reason', 'restart_notice')
 
     def error(self, text, status=400):
         return sys.modules[type(self.app).__module__].AppError(text, status)
@@ -45,7 +48,7 @@ class Support:
 
     def get(self, sid):
         with self.app.db() as db:
-            row = db.execute('SELECT id,status,reason,version,created_at,updated_at,product_json FROM support_threads WHERE id=?', (sid,)).fetchone()
+            row = db.execute('SELECT id,status,reason,version,created_at,updated_at,product_json,language FROM support_threads WHERE id=?', (sid,)).fetchone()
             if not row:
                 raise self.error('咨询不存在。', 404)
             result = dict(row)
@@ -58,13 +61,16 @@ class Support:
         db.execute('UPDATE support_threads SET updated_at=? WHERE id=?', (self.stamp(), sid))
 
     def change(self, sid, status, reason, notice):
+        lang = self.get(sid)['language']
+        reason, notice = text(reason, lang), text(notice, lang)
         with self.app.db() as db:
             db.execute('UPDATE support_threads SET status=?,reason=?,version=version+1,updated_at=? WHERE id=?', (status, reason, self.stamp(), sid))
             self.add(db, sid, uuid.uuid4().hex, 'system', notice)
 
     def route(self, path, write, body, headers):
         if path == '/api/support/bootstrap' and not write:
-            return {'csrf_token': self.app.csrf_token}
+            user = self.app.auth.identity(headers)
+            return {'csrf_token': user['csrf'] if user else self.app.csrf_token, 'ai_configured': bool(self.app.key()), 'languages': ['zh', 'en', 'ru']}
         admin = path.startswith('/api/support/agent')
         token = headers.get('Authorization', '').removeprefix('Bearer ')
         if admin:
@@ -75,19 +81,22 @@ class Support:
                         (SELECT content FROM support_messages m WHERE m.thread_id=t.id AND role='customer' ORDER BY m.id LIMIT 1) AS title
                         FROM support_threads t ORDER BY CASE status WHEN 'waiting' THEN 0 WHEN 'human' THEN 1 WHEN 'bot' THEN 2 ELSE 3 END,updated_at DESC LIMIT 200''')]}
         if path == '/api/support/customer' and write:
+            lang = language(body.get('language'))
             product_id = body.get('product_id')
             product = None
             if product_id is not None:
                 if not isinstance(product_id, str) or not re.fullmatch(r'[\w-][\w.-]{0,199}', product_id):
                     raise self.error('商品链接中的 ID 无效。')
                 product = product_context(product_id)
-            reason = product.get('error', '') if product else ''
+            reason = text(product.get('error', ''), lang) if product else ''
             sid, secret, stamp = uuid.uuid4().hex, secrets.token_urlsafe(32), self.stamp()
             with self.app.db() as db:
-                db.execute('''INSERT INTO support_threads(id,token_hash,status,reason,created_at,updated_at,product_json)
-                    VALUES(?,?,?,?,?,?,?)''', (sid, hashlib.sha256(secret.encode()).hexdigest(),
-                    'waiting' if reason else 'bot', reason, stamp, stamp, json.dumps(product, ensure_ascii=False)))
-                welcome = reason + '，已进入人工服务队列。' if reason else '欢迎咨询汽配客服。请提供车型、年款及所需配件；也可以随时申请人工服务。'
+                db.execute('''INSERT INTO support_threads(id,token_hash,status,reason,created_at,updated_at,product_json,language)
+                    VALUES(?,?,?,?,?,?,?,?)''', (sid, hashlib.sha256(secret.encode()).hexdigest(),
+                    'waiting' if reason else 'bot', reason, stamp, stamp, json.dumps(product, ensure_ascii=False), lang))
+                welcome = reason + '\n' + text('queued', lang) if reason else text('welcome', lang)
+                if not self.app.key():
+                    welcome += '\n' + text('unconfigured', lang)
                 self.add(db, sid, uuid.uuid4().hex, 'system', welcome)
             return {'thread': self.get(sid), 'token': secret}
         match = re.fullmatch(r'/api/support/(customer|agent)/([a-f0-9]{32})(?:/(message|handoff|claim|resume|close))?', path)
@@ -107,12 +116,13 @@ class Support:
             lock = self.locks.setdefault(sid, threading.RLock())
         with lock:
             thread = self.get(sid)
+            lang = thread['language']
             if action != 'message':
                 transitions = {
-                    'handoff': ('waiting', '顾客主动申请', '已进入人工服务队列，请等待客服接入。'),
-                    'claim': ('human', '人工已接入', '人工客服已接入，将由人工为您回复。'),
-                    'resume': ('bot', '', '已恢复机器人服务，您可继续提问。'),
-                    'close': ('closed', '', '本次咨询已结束。感谢您的咨询。'),
+                    'handoff': ('waiting', 'requested', 'queued'),
+                    'claim': ('human', 'claimed', 'joined'),
+                    'resume': ('bot', '', 'resumed'),
+                    'close': ('closed', '', 'closed'),
                 }
                 target, reason, notice = transitions[action]
                 if thread['status'] == 'closed' or (action == 'handoff' and thread['status'] != 'bot') or thread['status'] == target:
@@ -139,8 +149,8 @@ class Support:
                 self.add(db, sid, rid, role, content)
             if admin or thread['status'] != 'bot':
                 return self.get(sid)
-            if any(word in content for word in ('人工', '投诉', '退款')):
-                self.change(sid, 'waiting', '触发人工／投诉／退款关键词', '此问题已进入人工服务队列，请等待客服接入。')
+            if any(word in content.lower() for word in ('人工', '投诉', '退款', 'human', 'agent', 'staff', 'refund', 'complaint', 'оператор', 'сотрудник', 'возврат', 'жалоб')):
+                self.change(sid, 'waiting', 'keyword', 'queued')
                 return self.get(sid)
             version = thread['version']
             self.pending.add(sid)
@@ -155,14 +165,14 @@ class Support:
                     matches = search_number(number)
                     if len(matches) == 1:
                         product = product_context(matches[0]['product_id'])
-                        notice = product.get('error', '')
+                        notice = text(product.get('error', ''), lang)
                     elif matches:
-                        options = [f"{p.get('brand') or ''} {p['name']} · SKU {p['sku']}" for p in matches]
-                        notice = '有多个商品对应此编号，请回复所需商品的完整 SKU：\n' + '\n'.join(options)
+                        options = [f"{p.get('brand') or ''} {(p.get('names') or {}).get(lang, p.get('name', p['sku']))} · SKU {p['sku']}" for p in matches]
+                        notice = text('ambiguous', lang) + '\n' + '\n'.join(options)
                     else:
-                        notice = '目录中未找到与此编号完全匹配的商品，请核对件号或提供完整 SKU。'
+                        notice = text('no_match', lang)
                 except ConnectionError as exc:
-                    notice = str(exc)
+                    notice = text('catalog_unavailable', lang)
                 with lock:
                     current = self.get(sid)
                     if current['status'] != 'bot' or current['version'] != version:
@@ -175,14 +185,16 @@ class Support:
                                        (json.dumps(product, ensure_ascii=False), sid))
                 if notice:
                     return self.get(sid)
-            if re.fullmatch(r'(?:请问|请告诉我|查询|查一下)?(?:这件商品|这个商品|这件|它)?的?'
+            if re.search(r'(?i)^(?:(?:what(?: is|\'s)?|tell me)\s+(?:the |its )?(?:manufacturer )?(?:part number|mpn)|(?:какой|укажите)\s+(?:артикул|номер))', content) or re.fullmatch(r'(?:请问|请告诉我|查询|查一下)?(?:这件商品|这个商品|这件|它)?的?'
                             r'(?:厂家件号|厂家编号|制造商件号|制造商编号|原厂件号|MPN)'
                             r'(?:是多少|是什么|多少|是什么号)?[呢吗？?。！!\s]*', content, re.I):
                 if product:
                     mpn = product.get('manufacturer_part_number')
-                    answer = f'这件商品的厂家件号是 {mpn}。' if mpn else '商品目录尚未提供这件商品的厂家件号。'
+                    answer = text('mpn', lang, mpn=mpn) if mpn else text('no_mpn', lang)
                 else:
-                    answer = '请从商品详情页点击「咨询这件商品」，或发来完整 SKU，我可以帮您查厂家件号。'
+                    answer = text('need_product', lang)
+            elif number and product:
+                answer = text('found', lang, brand=product.get('brand') or '', mpn=product.get('manufacturer_part_number') or product['sku'])
             else:
                 answer = self.model_answer(module, product, thread, content)
             with lock:
@@ -194,18 +206,24 @@ class Support:
             with lock:
                 current = self.get(sid)
                 if current['status'] == 'bot' and current['version'] == version:
-                    self.change(sid, 'waiting', '机器人服务不可用', '机器人暂时无法回复，已进入人工服务队列。您可以继续补充问题，等待客服接入。')
+                    self.change(sid, 'waiting', 'ai_failed', 'ai_failed_notice' if self.app.key() else text('unconfigured', lang) + '\n' + text('queued', lang))
         finally:
             with lock:
                 self.pending.discard(sid)
         return self.get(sid)
 
     def model_answer(self, module, product, thread, content):
-        products = [product] if product else []
+        products = [model_context(product, content)] if product else []
         prompt = module.SYSTEM_PROMPT.replace('该工作台没有在线人工，不得声称已转接、已通知或已保存待办；用户需点击界面“保存待处理”。', '顾客可以点击“转人工”进入人工服务队列。只有系统能变更接待状态，你不可声称自己已完成转接。')
         prompt += ('\n先直接回答所问内容，通常一至三句。使用纯文本，省略 Markdown 星号、标题和未询问的字段。'
                    '只发编号时请用商品名和厂家件号向顾客确认。问适配时按零件类别只追问最有用的一项资料，'
                    '沿用顾客已经给出的信息。目录记录不能代替实车核验。价格或库存未知时简明说明，可建议人工核实。')
+        target_language = {'zh': 'Chinese', 'en': 'English', 'ru': 'Russian'}[thread.get('language', 'zh')]
+        prompt = prompt.replace('用清晰、简洁、专业的中文回答。', '')
+        prompt += ('\nReply only in ' + target_language + '. Translate descriptive labels, but never translate or modify part numbers. '
+                   'Preserve all engine, date, VIN, equipment and market restrictions. Source catalogue applicability is not VIN verification. '
+                   'Partial context explicitly reports shown and total rows; do not interpret missing rows as incompatible. '
+                   'OE cross-references are not unconditional substitution. Sales price, stock and supply are unknown unless verified business data is supplied.')
         history, budget = [], 20000
         for m in reversed(thread['messages'][-24:]):
             if m['role'] == 'system':

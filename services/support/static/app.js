@@ -9,11 +9,11 @@ function notice(target, text, error = false) { const node = $(target); node.text
 function dateTime(value) { if (!value) return ''; const dt = new Date(value); return Number.isNaN(dt.getTime()) ? String(value) : dt.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }); }
 async function api(path, body) {
   let response;
-  try { response = await fetch(path, { method: body === undefined ? 'GET' : 'POST', credentials: 'same-origin', cache: 'no-store', headers: body === undefined ? {} : { 'Content-Type': 'application/json', 'X-CSRF-Token': state.csrf }, body: body === undefined ? undefined : JSON.stringify(body) }); }
+  try { response = await fetch(SupportUI.api(path), { method: body === undefined ? 'GET' : 'POST', credentials: 'same-origin', cache: 'no-store', headers: body === undefined ? {} : { 'Content-Type': 'application/json', 'X-CSRF-Token': state.csrf }, body: body === undefined ? undefined : JSON.stringify(body) }); }
   catch (_) { const err = new Error('无法连接本地服务，请确认程序仍在运行。若请求已发送，请刷新查看处理状态，避免重复发送。'); err.code = 'NETWORK_ERROR'; throw err; }
   let result;
   try { result = await response.json(); } catch (_) { throw new Error('本地服务返回了无效响应，请检查服务窗口。'); }
-  if(response.status===401){location.href='/login';}
+  if(response.status===401){location.href=SupportUI.url('login');}
   if (!response.ok) { const err = new Error(result.error || '请求失败，请稍后重试。'); err.code = result.code; err.details = result.details; err.session = result.session; throw err; }
   return result;
 }
@@ -77,7 +77,7 @@ function renderMessages() {
     article.append(avatar, body); list.append(article);
   });
   const title = state.session?.title || '销售咨询'; $('sessionTitle').textContent = title === '新咨询' ? '销售咨询' : title;
-  if (state.session) $('exportChat').href = '/api/sessions/' + encodeURIComponent(state.session.id) + '/export';
+  if (state.session) $('exportChat').href = SupportUI.api('/api/sessions/' + encodeURIComponent(state.session.id) + '/export');
 }
 function scrollBottom() { requestAnimationFrame(() => { $('conversationScroll').scrollTop = $('conversationScroll').scrollHeight; }); }
 function field(dl, name, value) { const row = el('div', 'detail-field'); row.append(el('dt', '', name), el('dd', '', value === null || value === undefined || value === '' ? '未提供' : String(value))); dl.append(row); }
@@ -244,7 +244,7 @@ function bind() {
   $('issueForm').addEventListener('submit',saveIssue);$('issueFilter').addEventListener('change',renderIssues);
 }
 async function start() {
-  $('staffLogout').onclick=async()=>{try{await api('/api/auth/logout',{});location.href='/login';}catch(e){showToast(e.message,true);}};
+  $('staffLogout').onclick=async()=>{try{await api('/api/auth/logout',{});location.href=SupportUI.url('login');}catch(e){showToast(e.message,true);}};
   bind(); renderProduct(); setBusy(false);
   try { const b=await api('/api/bootstrap');state.csrf=b.csrf_token;state.settings=b.settings;state.sessions=b.sessions||[];$('productCount').textContent=String(b.product_count??0);$('issueCount').textContent=String(b.pending_count??0);renderSettings();await useSession(b.session);scrollBottom(); }
   catch(e){$('connectionText').textContent='本地服务连接失败';showToast(e.message,true);}

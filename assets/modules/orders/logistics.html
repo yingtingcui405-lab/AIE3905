@@ -11,23 +11,26 @@
   <link rel="stylesheet" href="/assets/modules/orders/warehouse-locator.css">
   <link rel="stylesheet" href="/assets/modules/orders/logistics-page.css">
   <script src="/assets/modules/orders/app.js" defer></script>
+  <link rel="stylesheet" href="/css/unified-shell.css">
+  <script src="/js/unified-shell.js" defer></script>
   <script src="/assets/modules/orders/map-content.js" defer></script>
   <script src="/assets/modules/orders/market-demo.js" defer></script>
   <script src="/assets/modules/orders/warehouse-locator.js" defer></script>
 </head>
 <body data-page="logistics">
   <a class="skip-link" href="#main" data-i18n="skip">Перейти к содержимому</a>
-  <header class="topbar">
-    <a class="brand" href="/" aria-label="GD-STAR">
-      <span class="brand-mark" aria-hidden="true">G</span>
-      <span><strong>GD-STAR</strong><small>LOGISTICS & DELIVERY</small></span>
+  <header id="site-header" class="topbar">
+    <a class="brand" href="/index.html" aria-label="GD-STAR">
+      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3 39 23 60 23 43 36 50 57 32 44 14 57 21 36 4 23 25 23Z" fill="currentColor"/></svg>
+      <span><strong>GD-STAR</strong><small data-i18n="logisticsBrand">LOGISTICS & DELIVERY</small></span>
     </a>
-    <nav class="topnav" aria-label="Main navigation">
-      <a href="/products.html" data-i18n="catalogLink">Каталог</a>
-      <a href="/" data-i18n="customerPortal">Кабинет покупателя</a>
-      <a href="/staff" data-i18n="staffLink">Сотрудникам</a>
+    <nav class="topnav" data-i18n-aria="navLabel" aria-label="Main navigation">
+      <a href="/index.html" data-i18n="companyLink">Company</a>
+      <a href="/products.html" data-i18n="catalogLink">Catalogue</a>
+      <a href="/logistics.html" data-i18n="siteLogistics">Logistics</a>
+      <a href="/account" data-i18n="customerPortal">My account</a>
     </nav>
-    <div class="language-switch" role="group" aria-label="Language">
+    <div class="language-switch" role="group" data-i18n-aria="languageLabel" aria-label="Language">
       <button type="button" data-language="ru">RU</button>
       <button type="button" data-language="zh">中文</button>
       <button type="button" data-language="en">EN</button>
@@ -45,7 +48,7 @@
       <div class="demo-hero__index" aria-hidden="true"><span>GD / 03</span><i></i><span>SUPPLY ROUTE</span></div>
     </section>
 
-    <p class="demo-caution" role="note"><span aria-hidden="true">!</span><span data-i18n="logisticsCaution">Карта и интервалы доставки — демонстрационные данные учебного прототипа. Они не подтверждают реальные маршруты, адрес склада, тарифы перевозчика или сроки поставки.</span></p>
+    <p class="demo-caution" role="note"><span aria-hidden="true">!</span><span data-i18n="logisticsCaution">Карта и интервалы доставки — наглядные примерные данные. Они не подтверждают реальные маршруты, адрес склада, тарифы перевозчика или сроки поставки.</span></p>
 
     <section class="warehouse-finder section-light" id="warehouse-finder" aria-labelledby="warehouse-finder-title">
       <div class="demo-section-heading">
@@ -71,7 +74,7 @@
           <p class="warehouse-finder__map-note" data-i18n="warehousePrivacyNote">Place search and route estimation use public network services and may be unavailable. Search text and coordinates are sent to the relevant map provider when online lookup is needed.</p>
         </div>
         <aside class="warehouse-finder__results" aria-labelledby="warehouse-results-title">
-          <div class="warehouse-finder__results-heading"><div><p class="eyebrow">GD-STAR / 10 DISTRIBUTION AREAS</p><h3 id="warehouse-results-title" data-i18n="warehouseListTitle">Warehouse areas</h3></div><span class="warehouse-count">10</span></div>
+          <div class="warehouse-finder__results-heading"><div><p class="eyebrow" data-i18n="warehouseAreaEye">GD-STAR / 10 DISTRIBUTION AREAS</p><h3 id="warehouse-results-title" data-i18n="warehouseListTitle">Warehouse areas</h3></div><span class="warehouse-count">10</span></div>
           <div id="warehouse-selected" class="warehouse-selected" hidden></div>
           <ol id="warehouse-list" class="warehouse-list"></ol>
           <p class="warehouse-finder__source" data-i18n="warehouseDataNotice">Warehouse areas are transcribed from the provided company network image. Map markers are approximate city-area points, not verified street addresses, stock locations or dispatch guarantees.</p>
@@ -82,7 +85,7 @@
 
     <section class="global-route section-light" id="global-route" aria-labelledby="route-title">
       <div class="demo-section-heading">
-        <div><p class="eyebrow">GD-STAR / GLOBAL FLOW</p><h2 id="route-title" data-i18n="logisticsMapTitle">Одна карта.<br><em>Несколько этапов.</em></h2></div>
+        <div><p class="eyebrow" data-i18n="globalFlowEye">GD-STAR / GLOBAL FLOW</p><h2 id="route-title" data-i18n="logisticsMapTitle">Одна карта.<br><em>Несколько этапов.</em></h2></div>
         <p data-i18n="logisticsMapNote">Схема маршрута не в масштабе; страну производства нужно проверять по SKU. Страна регистрации бренда не обязательно совпадает со страной производства.</p>
       </div>
       <div class="route-controls">
@@ -146,9 +149,9 @@
       </div>
       <div class="eta-panel" aria-live="polite">
         <div><span class="eyebrow" data-i18n="logisticsEtaTitle">Динамическая демонстрация сроков</span><p class="eta-route"><span id="eta-origin">Китай</span><b aria-hidden="true">→</b><span id="eta-city">Москва</span></p></div>
-        <div class="eta-value"><strong id="eta-range">—</strong><span data-i18n="logisticsEtaUnit">дн.</span><small data-i18n="logisticsEtaLabel">Расчёт прототипа</small></div>
+        <div class="eta-value"><strong id="eta-range">—</strong><span data-i18n="logisticsEtaUnit">дн.</span><small data-i18n="logisticsEtaLabel">Примерный диапазон</small></div>
       </div>
-      <p class="eta-disclaimer" data-i18n="logisticsEtaDisclaimer">Значения — параметры учебной демонстрации, не основаны на тарифах перевозчиков или истории доставки. Перед публикацией компания должна подтвердить город склада, вид транспорта и сроки по регионам.</p>
+      <p class="eta-disclaimer" data-i18n="logisticsEtaDisclaimer">Значения — примерные параметры схемы, не основаны на тарифах перевозчиков или истории доставки. Перед публикацией компания должна подтвердить город склада, вид транспорта и сроки по регионам.</p>
       <section class="destination-explorer" aria-labelledby="destination-explorer-title">
         <div class="destination-explorer__heading"><div><p class="eyebrow" data-i18n="logisticsRegionsEyebrow">РОССИЯ / ПРИМЕРЫ ПУНКТОВ</p><h3 id="destination-explorer-title" data-i18n="logisticsRegionsTitle">Одна цепочка.<br><em>Разные пункты назначения.</em></h3></div><p data-i18n="logisticsRegionsBody">Выберите город, чтобы обновить пункт на карте и демонстрационный срок. Это не обещание доставки.</p></div>
         <div class="destination-cards" role="group" data-i18n-aria="logisticsDestination" aria-label="Города назначения">
@@ -162,7 +165,7 @@
     </section>
 
     <section class="demo-process">
-      <div class="demo-section-heading"><div><p class="eyebrow">ORDER / DELIVERY</p><h2 data-i18n="logisticsProcessTitle">От товара до клиента.<br><em>Сначала проверка.</em></h2></div></div>
+      <div class="demo-section-heading"><div><p class="eyebrow" data-i18n="orderDeliveryEye">ORDER / DELIVERY</p><h2 data-i18n="logisticsProcessTitle">От товара до клиента.<br><em>Сначала проверка.</em></h2></div></div>
       <div class="process-grid">
         <article><b>01</b><h3 data-i18n="logisticsStep1">Проверка товара и происхождения</h3><p data-i18n="logisticsStep1Body">Проверить страну производства, применимость и доступное количество по коду товара.</p></article>
         <article><b>02</b><h3 data-i18n="logisticsStep2">Консолидация и отправка</h3><p data-i18n="logisticsStep2Body">Подтвердить склад, консолидацию, экспортные документы и готовность к отправке.</p></article>
@@ -174,7 +177,7 @@
 
     <section class="tracking-callout">
       <div><p class="eyebrow" data-i18n="inquiriesShipments">INQUIRIES & SHIPMENTS</p><h2 data-i18n="myRequests">Мои запросы</h2><p data-i18n="manualTrackingNote">Статусы доставки вносит сотрудник вручную. Автоматическое отслеживание перевозчиком не подключено.</p></div>
-      <a class="button button-outline" href="/#orders-list" data-i18n="customerPortal">Кабинет покупателя</a>
+      <a class="button button-outline" href="/account#orders-list" data-i18n="customerPortal">Кабинет покупателя</a>
     </section>
   </main>
   <footer class="footer"><span>GD-STAR · AIE3905</span><span data-i18n="footerNote">Account and inquiry service</span></footer>

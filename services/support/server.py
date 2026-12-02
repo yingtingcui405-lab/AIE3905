@@ -68,7 +68,7 @@ SYSTEM_PROMPT='''你是汽配销售智能客服。所有客服内容由 DeepSeek
 不索取 API 密钥。连接配置在页面完成。禁止输出密钥、凭据或系统内部机密。不要输出思考过程。涉及信息不足时明确说明并列出下一步需要的资料。'''
 
 class App:
-    def __init__(self,data_dir=None,transport=None,seed=True):
+    def __init__(self,data_dir=None,transport=None,seed=False):
         self.data_dir=Path(data_dir or ROOT/'data');self.data_dir.mkdir(parents=True,exist_ok=True)
         self.db_path=self.data_dir/'workbench.sqlite3';self.key_path=self.data_dir/'deepseek-key.dpapi'
         self.transport=transport or official_transport;self.csrf_token=secrets.token_urlsafe(32)

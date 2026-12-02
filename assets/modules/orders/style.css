@@ -16,7 +16,7 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; background: var(--paper); color: var(--ink); font-size: 15px; }
+body { margin: 0; min-width: 0; background: var(--paper); color: var(--ink); font-size: 15px; }
 button, input, select, textarea { font: inherit; }
 button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }
@@ -213,3 +213,10 @@ textarea { resize: vertical; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* Unified catalogue media and paging: retain the verified photograph contract. */
+.product-photo{margin:0;min-width:0}.product-photo .product-image{width:100%;height:180px;object-fit:contain;background:#fff}.product-photo-caption{font-size:.72rem;line-height:1.45;color:#667164;padding:7px 0}.catalog-pagination{display:flex;gap:16px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:24px}.catalog-pagination button:disabled{opacity:.4;cursor:default}
+
+.topbar .brand-mark{border:0;width:42px;height:42px;font-size:40px;color:#ff4b26;line-height:1}.topbar .brand strong{font-size:21px}.product-photo-caption{padding:9px 14px;overflow-wrap:anywhere}.photo-provenance summary{cursor:pointer;margin-top:6px}.photo-provenance p{margin:6px 0;line-height:1.6}.photo-provenance a{text-decoration:underline}.topnav{flex-wrap:wrap}.order-lines,.detail-lines,.saved-list{overflow-wrap:anywhere}
+@media(max-width:1100px){.topbar{flex-wrap:wrap;gap:12px;padding-top:16px;padding-bottom:14px}.topnav{order:4;width:100%;justify-content:flex-start;gap:12px 25px}.language-switch{margin-left:auto}.topbar .gd-services{order:3}.topbar .gd-services-panel{right:0}.topbar .brand small{font-size:9px}}
+@media(max-width:480px){.topbar{gap:10px}.topbar .gd-services-label{display:none}.topbar .gd-services summary{padding:8px}.topbar .brand strong{font-size:18px}.topbar .brand small{letter-spacing:.03em}.topbar .brand-mark{width:30px;font-size:30px}.language-switch{gap:8px}.topnav{gap:10px 18px}.topnav a{font-size:12px}.panel-heading{flex-wrap:wrap}.product-actions .text-action{min-height:40px}}

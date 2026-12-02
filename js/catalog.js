@@ -7,7 +7,6 @@ let state=new URLSearchParams(location.search),optionData={},vehicles=null,data=
 const products=new Map();
 function supportURL(productId){
  const url=new URL('/support',location.origin);
- url.port=document.documentElement.dataset.ordersPort||'8092';
  url.searchParams.set('lang',G.lang);
  if(productId)url.searchParams.set('product_id',productId);
  return url.href;
@@ -29,7 +28,7 @@ const M=window.GDCatalogMedia;
 function bindImages(){M.bind(document,id=>products.get(id));}
 const fit=p=>`<span class="fit-badge ${esc(p.fitment?.status||'unknown')}">${p.fitment?.approval_match?ml('油品规范匹配 · 黏度待确认','Допуск совпадает · уточните вязкость'):t(p.fitment?.status||'unknown')}</span>`;
 const badge=p=>`<span class="stock-label ${esc(p.availability.stock_status)}">${esc(stock(p))}</span>`;
-const productURL=p=>{const q=new URLSearchParams();vehicleKeys.forEach(k=>{if(state.get(k))q.set(k,state.get(k))});q.set('id',p.product_id);return 'product.html?'+q};
+const productURL=p=>{const q=new URLSearchParams();vehicleKeys.forEach(k=>{if(state.get(k))q.set(k,state.get(k))});q.set('id',p.product_id);q.set('lang',G.lang);return 'product.html?'+q};
 const specs=(p,n=3)=>Object.entries(p.specifications||{}).slice(0,n).map(([k,v])=>`<span>${esc(specLabel(k))} <b>${esc(value(v))}</b></span>`).join('');
 const canBuy=p=>!p.inquiry_only&&!!p.price&&p.availability.stock_status==='in_stock';
 function qtyHTML(p){
@@ -108,8 +107,8 @@ function renderControls(){
  const recent=$('#recent-searches');if(recent){const rows=G.read('recent').slice(0,5);recent.innerHTML=rows.length?`<span>${t('recent')}</span>${rows.map(s=>`<button type="button" data-recent="${esc(s)}">${esc(s)}</button>`).join('')}<button type="button" data-clear-recent>${t('clearRecent')}</button>`:''}
 }
 function vehicleParams(){const p=new URLSearchParams();vehicleKeys.forEach(k=>{if(state.get(k))p.set(k,state.get(k))});return p}
-function query(){const q=new URLSearchParams(state);q.delete('view');q.delete('id');if(!q.has('sort'))q.set('sort','relevance');if(!q.has('page_size'))q.set('page_size','24');return q}
-function push(){history.pushState(null,'',location.pathname+'?'+state.toString())}
+function query(){const q=new URLSearchParams(state);['view','id','lang'].forEach(key=>q.delete(key));if(!q.has('sort'))q.set('sort','relevance');if(!q.has('page_size'))q.set('page_size','24');return q}
+function push(){state.set('lang',G.lang);history.pushState(null,'',location.pathname+'?'+state.toString())}
 async function vehicleOptions(){vehicles=(await G.api('/vehicles',vehicleParams())).data;renderControls()}
 function bindVehicles(){vehicleKeys.forEach((k,i)=>$('#cat-'+k)?.addEventListener('change',async e=>{e.target.value?state.set(k,e.target.value):state.delete(k);vehicleKeys.slice(i+1).forEach(next=>state.delete(next));state.delete('page');state.delete('fitment_status');push();try{await vehicleOptions();load()}catch(error){showError(error)}}))}
 function showError(error){lastError=error;current=null;data=null;const found=error.status===404;$('#catalog-notice').innerHTML=`<div class="catalog-message"><strong>${t(found?'notFound':'unavailable')}</strong><p>${t(found?'notFoundHelp':'unavailableHelp')}</p><button type="button" data-retry>${t('retry')}</button></div>`;if(detail)$('#product-detail').innerHTML='';else{$('#catalog-grid').innerHTML='';$('#catalog-count').textContent='—';$('#catalog-pagination').innerHTML=''} }

@@ -27,8 +27,20 @@ Static files: static/index.html, static/app.js, static/styles.css. No inline JS 
 
 ## ASGI 服务层
 
-商品咨询入口为 `/customer?product_id=<Catalog 商品 ID>`。顾客页按商品分别恢复会话。创建会话时，`POST /api/support/customer` 接受可选的 `product_id`。服务端通过 `CATALOG_BASE_URL`（默认 `http://127.0.0.1:8091`）读取 Catalog 商品详情，保存咨询开始时的资料快照。顾客与员工获取的会话均带 `product`，普通咨询和旧会话为 null。商品不存在或目录不可用时返回带商品 ID、错误说明的会话并进入人工队列，恢复目录后可新建咨询重查。
+商品咨询入口为 `/customer?product_id=<Catalog 商品 ID>`。顾客页按商品分别恢复会话。创建会话时，`POST /api/support/customer` 接受可选的 `product_id`。服务端通过 `CATALOG_BASE_URL`（默认 `http://127.0.0.1:8093`）读取 Catalog 商品详情，保存咨询开始时的资料快照。顾客与员工获取的会话均带 `product`，普通咨询和旧会话为 null。商品不存在或目录不可用时返回带商品 ID、错误说明的会话并进入人工队列，恢复目录后可新建咨询重查。
 
 现有 HTTP 接口保持兼容，由 FastAPI + Uvicorn 提供。新增公开 `GET /healthz`，返回 `status: ok`、`service: autoparts-desk`、`runtime: fastapi-uvicorn`，不包含账号或业务数据。默认关闭 `/docs`、`/redoc` 和 `/openapi.json`。
 
 POST 请求必须为 JSON，最大 32 MB；无 Content-Length 的分块请求也按实际读取大小限制。错误响应仍使用 `error` / `code` 格式。Host/Origin 保持本机限制，默认不信任代理转发头。部署入口为 `service.py`，只运行一个进程。
+
+## 统一独立站整合（2026-12-02）
+
+浏览器公开路径使用 `/support`、`/staff/support`、`/staff/support/login`、`/staff/support/accounts`、`/staff/support/admin`。网关映射到上述原内部页面，不给顾客暴露 8765/8093。`/api/support-auth/*` 内部映射 `/api/auth/*`；`/api/support-admin/*` 内部映射旧 `/api/*`。静态资源为 `/assets/modules/support/` 白名单，包含 `shared.js`。直连开发保留旧入口与自动路径识别。
+
+`GET /api/support/bootstrap` → `{csrf_token,ai_configured,languages:["zh","en","ru"]}`。如果顾客浏览器已有有效客服员工 Cookie，返回该员工 CSRF，避免同源模式下令牌冲突；顾客会话读取仍要求自己的 Bearer 令牌。
+
+`POST /api/support/customer` 接受 `{product_id?: string, language?: "zh"|"en"|"ru"}`，返回 `{thread,token}`。线程保存语言（旧线程迁移为 zh）、实际 API 级完整商品上下文、系统通知与会话版本。顾客前端按语言和商品分别持久化会话访问令牌。未配置模型时 bootstrap 如实返回 `ai_configured:false`，欢迎提示说明缺口；目录件号查询可直接返回已取得的事实，其余问题进入人工队列，不能产生模拟模型回复。
+
+内部 Catalog 默认根地址改为 `http://127.0.0.1:8093`。商品上下文保留全部 API 关系、来源、专业规格、询价数量和采集状态；`detail_url` 为相对 `/product.html?id=...`。给模型的上下文另外做问题相关整行选择，每种关系提供 `*_scope:{shown,total,source_row_indexes,partial,rule}`。这些范围字段不能视为适配确认；不得遗漏限制后作肯定适配承诺。
+
+新创建实例默认 `seed=False`，不自动创建示例配件。既存管理员工作台的旧资料不删除，但只留在独立客服数据库中，既不写 ERP/PIM，也不参与正式网站搜索。
