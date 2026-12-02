@@ -59,6 +59,7 @@ class Client:
 
 class OrdersServiceTests(unittest.TestCase):
     def setUp(self):
+        app.RATE_ATTEMPTS.clear()
         self.temp = tempfile.TemporaryDirectory()
         self.previous_database = app.DATABASE
         app.DATABASE = Path(self.temp.name) / "orders.sqlite3"
@@ -127,6 +128,92 @@ class OrdersServiceTests(unittest.TestCase):
         }, csrf=False)
         self.assertEqual(status, 200)
         return response
+
+    def test_customer_and_staff_sessions_coexist_in_one_browser(self):
+        self.sign_up_customer()
+        customer_csrf = self.customer.csrf
+        self.create_staff("cg", "procurement")
+        self.staff_login(self.customer, "cg")
+        staff_csrf = self.customer.csrf
+        status, session = self.customer.request("GET", "/api/session")
+        self.assertEqual(status, 200)
+        self.assertEqual(session["accountType"], "customer")
+        self.assertEqual(session["csrfToken"], customer_csrf)
+        self.add_address()
+        status, session = self.customer.request("GET", "/api/staff/session")
+        self.assertEqual(status, 200)
+        self.assertTrue(session["authenticated"])
+        self.assertEqual(session["csrfToken"], staff_csrf)
+        status, _ = self.customer.request("POST", "/api/staff/logout", {})
+        self.assertEqual(status, 200)
+        status, session = self.customer.request("GET", "/api/session")
+        self.assertTrue(session["authenticated"])
+        self.assertEqual(session["accountType"], "customer")
+        status, session = self.customer.request("GET", "/api/staff/session")
+        self.assertFalse(session["authenticated"])
+
+    def test_inquiry_request_id_replays_and_rejects_changed_payload(self):
+        self.sign_up_customer()
+        payload = {"addressId": self.add_address(), "identifier": "", "note": "", "requestId": "retry-request-0001",
+                   "items": [{"product_id": PRODUCT_ID, "quantity": 2}]}
+        first_status, first = self.customer.request("POST", "/api/rfqs", payload)
+        retry_status, retry = self.customer.request("POST", "/api/rfqs", payload)
+        self.assertEqual(first_status, 201)
+        self.assertEqual(retry_status, 200)
+        self.assertEqual(first["id"], retry["id"])
+        self.assertTrue(retry["replayed"])
+        payload["items"][0]["quantity"] = 3
+        status, _ = self.customer.request("POST", "/api/rfqs", payload)
+        self.assertEqual(status, 409)
+        with app.connect() as connection:
+            self.assertEqual(connection.execute("SELECT count(*) FROM orders").fetchone()[0], 1)
+            item = json.loads(connection.execute("SELECT items_json FROM orders").fetchone()[0])[0]
+            self.assertNotIn("price", item)
+            self.assertNotIn("stock", item)
+
+    def test_edit_address_clears_stale_coordinates_but_label_edit_preserves(self):
+        self.sign_up_customer()
+        payload = {"label": "Home", "city": "Moscow", "address": "Street 1", "postcode": "100001",
+                   "latitude": 55.75, "longitude": 37.61}
+        _, created = self.customer.request("POST", "/api/addresses", payload)
+        identifier = created["address"]["id"]
+        plain = {key: payload[key] for key in ("label", "city", "address", "postcode")}
+        plain["label"] = "Office"
+        status, response = self.customer.request("PATCH", f"/api/addresses/{identifier}", plain)
+        self.assertEqual(status, 200)
+        self.assertEqual(response["address"]["latitude"], 55.75)
+        plain["address"] = "Different street 9"
+        status, response = self.customer.request("PATCH", f"/api/addresses/{identifier}", plain)
+        self.assertEqual(status, 200)
+        self.assertIsNone(response["address"]["latitude"])
+        self.assertIsNone(response["address"]["longitude"])
+        with app.connect() as connection:
+            saved = connection.execute("SELECT * FROM addresses WHERE id=?", (identifier,)).fetchone()
+            self.assertIsNone(saved["latitude"])
+
+    def test_parallel_department_checks_merge_and_logistics_reads_shipping(self):
+        self.sign_up_customer()
+        identifier = self.add_order()
+        procurement = self.create_staff("cg", "procurement")
+        logistics = self.create_staff("wl", "logistics")
+        self.staff_login(procurement, "cg")
+        self.staff_login(logistics, "wl")
+        gate = threading.Barrier(2)
+        statuses = []
+        def update(client, checks):
+            gate.wait(timeout=5)
+            statuses.append(client.request("PATCH", f"/api/staff/orders/{identifier}", {"checks": checks})[0])
+        threads = [threading.Thread(target=update, args=(procurement, {"fitment": True, "stock": True, "price": True, "origin": True})),
+                   threading.Thread(target=update, args=(logistics, {"shipping": True}))]
+        for thread in threads: thread.start()
+        for thread in threads: thread.join(timeout=10)
+        self.assertEqual(sorted(statuses), [200, 200])
+        with app.connect() as connection:
+            checks = json.loads(connection.execute("SELECT checks_json FROM orders WHERE id=?", (identifier,)).fetchone()[0])
+        self.assertTrue(all(checks.get(key) for key in app.CHECK_KEYS))
+        status, response = logistics.request("GET", "/api/staff/orders")
+        self.assertEqual(status, 200)
+        self.assertEqual(response["orders"][0]["checks"], {"shipping": True})
 
     def test_initial_staff_setup_creates_short_usernames_and_preserves_existing_roles(self):
         app.create_staff("boss", "manager", "主管", "existing-manager-password")

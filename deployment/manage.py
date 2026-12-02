@@ -34,8 +34,11 @@ def write(path, value):
 
 def port_free(port):
     with socket.socket() as sock:
+        if os.name == 'posix':
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             sock.bind(('127.0.0.1', port))
+            sock.listen(1)
         except OSError:
             return False
     return True
@@ -49,18 +52,67 @@ class Deployment:
     def prepare(self, erp_port, web_port):
         if self.settings:
             return
-        ports = (erp_port, web_port, 8092)
+        ports = (erp_port, web_port, 8092, 8093, 8765)
         if len(set(ports)) != len(ports) or not all(port_free(port) for port in ports):
-            raise RuntimeError('A required port (ERP, website, or orders on 8092) is already used; existing services were not changed.')
+            raise RuntimeError('A required port (ERP, website, orders on 8092, or support on 8765) is already used; existing services were not changed.')
         self.state.mkdir(parents=True, exist_ok=True)
         self.state.chmod(0o700)
         instance = secrets.token_hex(16)
         self.settings = dict(instance_id=instance, project_name='gdstar-' + instance[:12],
-                             erp_port=erp_port, web_port=web_port, orders_port=8092,
+                             erp_port=erp_port, web_port=web_port, orders_port=8092, catalog_port=8093, support_port=8765,
                              site='gdstar.local', installed=False)
         write(self.state / 'settings.json', self.settings)
         write(self.state / 'private.json', dict(db_password=secrets.token_urlsafe(32),
                                                admin_password=secrets.token_urlsafe(24)))
+
+    def catalog_port(self):
+        return int(self.settings.get('catalog_port', 8093))
+
+    def upgrade_settings(self):
+        if 'catalog_port' not in self.settings:
+            # Restart the registered Python services as well as moving Catalog.
+            for name in ('gateway','support','orders'):
+                self.stop_managed_service(name)
+            self.stop_api()
+            self.settings['catalog_port'] = 8093
+            write(self.state / 'settings.json', self.settings)
+
+    def attach(self, source, web_port):
+        """Reuse an existing read-only ERP connection; never import or alter its ERP."""
+        if self.settings:
+            raise RuntimeError('This state is already configured; use start instead.')
+        source = source.resolve()
+        original = json.loads(source.read_text())
+        real_root = source.parent.parent
+        for field, default in [('repository_path','runtime/catalog.sqlite'),
+                               ('pim_directory','runtime/pim'),
+                               ('erp_credentials_file','.secrets/erp-readonly.json')]:
+            value = Path(original.get(field) or default)
+            original[field] = str(value if value.is_absolute() else real_root / value)
+        for port in (web_port, 8092, 8093, 8765):
+            if not port_free(port):
+                raise RuntimeError('A website service port is occupied; existing services were not changed.')
+        credential = read(Path(original['erp_credentials_file']))
+        self.state.mkdir(parents=True, exist_ok=True); self.state.chmod(0o700)
+        from urllib.parse import urlsplit
+        self.settings = dict(instance_id=secrets.token_hex(16), external_erp=True,
+                             erp_port=urlsplit(original['erp_url']).port or 80, web_port=web_port,
+                             catalog_port=8093, orders_port=8092, support_port=8765, installed=True)
+        write(self.state/'settings.json', self.settings)
+        write(self.state/'erp-readonly.json', credential)
+        write(self.state/'attached-config.json', original)
+        for source_db, target in [(Path(original['repository_path']), self.state/'catalog.sqlite'),
+                                  (Path(original['pim_directory'])/'pim.sqlite', self.state/'pim/pim.sqlite'),
+                                  (real_root/'runtime/commerce.sqlite', self.state/'commerce.sqlite')]:
+            if source_db.exists():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with sqlite3.connect(source_db.resolve().as_uri()+'?mode=ro', uri=True) as src:
+                    with sqlite3.connect(target) as dst: src.backup(dst)
+        objects = Path(original['pim_directory'])/'objects'
+        if objects.exists(): shutil.copytree(objects, self.state/'pim/objects', dirs_exist_ok=True)
+        self.configuration()
+        print('Attached to the existing ERP with its read-only account. No ERP records changed.')
+        self.start()
 
     def compose_base(self):
         if not self.settings:
@@ -167,7 +219,15 @@ class Deployment:
         # PIMStore creates a new admin-key. No former administrator credentials are copied.
 
     def configuration(self):
-        config = dict(host='127.0.0.1', port=self.settings['web_port'], adapter='real_erpnext',
+        if self.settings.get('external_erp'):
+            config = read(self.state/'attached-config.json')
+            config.update(host='127.0.0.1', port=self.catalog_port(),
+                          repository_path=str(self.state/'catalog.sqlite'), pim_directory=str(self.state/'pim'),
+                          runtime_directory=str(self.state), erp_credentials_file=str(self.state/'erp-readonly.json'),
+                          catalog_url='http://127.0.0.1:'+str(self.settings['web_port']))
+            write(self.state/'catalog.json', config)
+            return
+        config = dict(host='127.0.0.1', port=self.catalog_port(), adapter='real_erpnext',
                       erp_url='http://127.0.0.1:' + str(self.settings['erp_port']),
                       api_user='catalog-reader@gdstar.local', source_system='real-manufacturer-research',
                       pim_enabled=True, gallery_demo_enabled=False, real_gallery_enabled=True,
@@ -207,15 +267,16 @@ class Deployment:
         self.settings.update(installed=True, product_count=count)
         write(self.state / 'settings.json', self.settings)
         self.start_api()
-        self.setup_orders_staff()
+        self.start_support_api()
         self.start_orders_api()
+        self.start_gateway()
         print('Installed. ERP Administrator password is in ' + str(self.state / 'private.json') + '. Do not share this file.')
 
     def healthy(self):
         if not self.settings:
             return False
         try:
-            with urllib.request.urlopen('http://127.0.0.1:' + str(self.settings['web_port']) + '/api/catalog/brands', timeout=10) as response:
+            with urllib.request.urlopen('http://127.0.0.1:' + str(self.catalog_port()) + '/api/catalog/brands', timeout=10) as response:
                 body = json.load(response)
             return body.get('meta', {}).get('source_system') == 'real-manufacturer-research'
         except Exception:
@@ -234,20 +295,72 @@ class Deployment:
 
     def setup_orders_staff(self):
         subprocess.run([sys.executable, '-m', 'services.orders.app', 'setup-staff'],
-                       cwd=ROOT, check=True)
+                       cwd=ROOT, env=self.orders_environment(), check=True)
+
+    def orders_environment(self):
+        environment = os.environ.copy()
+        destination = self.state/'orders/orders.sqlite3'
+        legacy = ROOT/'services/orders/state/orders.sqlite3'
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        if legacy.exists() and not destination.exists():
+            with sqlite3.connect(legacy.resolve().as_uri()+'?mode=ro', uri=True) as src:
+                with sqlite3.connect(destination) as dst: src.backup(dst)
+        environment['ORDERS_DB'] = str(destination)
+        environment['CATALOG_BASE_URL'] = 'http://127.0.0.1:' + str(self.catalog_port())
+        environment['MAIN_SITE_URL'] = 'http://localhost:' + str(self.settings['web_port'])
+        environment['SUPPORT_BASE_URL'] = 'http://127.0.0.1:' + str(self.support_port())
+        return environment
 
     def start_orders_api(self):
-        if self.orders_healthy():
-            print('Orders portal already running: http://localhost:' + str(self.orders_port()))
-            return
-        if not port_free(self.orders_port()):
-            raise RuntimeError('Orders port belongs to an unverified service; nothing was stopped')
-        logfile = self.state / 'orders.log'
+        port = self.orders_port()
+        environment = self.orders_environment()
+        command = [sys.executable, '-m', 'services.orders.app', 'serve', '--port', str(port)]
+        self.start_managed_service('orders', port, command, environment, self.orders_healthy)
+
+    def support_port(self):
+        return int(self.settings.get('support_port', 8765))
+
+    def support_healthy(self):
+        try:
+            url = f'http://127.0.0.1:{self.support_port()}/healthz'
+            with urllib.request.urlopen(url, timeout=2) as response:
+                data = json.load(response)
+            return data.get('service') == 'autoparts-desk' and data.get('status') == 'ok'
+        except (OSError, ValueError):
+            return False
+
+    def start_support_api(self):
+        port = self.support_port()
         environment = os.environ.copy()
-        catalog_url = 'http://127.0.0.1:' + str(self.settings['web_port'])
-        environment['CATALOG_BASE_URL'] = catalog_url
-        environment['MAIN_SITE_URL'] = 'http://localhost:' + str(self.settings['web_port'])
-        command = [sys.executable, '-m', 'services.orders.app', 'serve', '--port', str(self.orders_port())]
+        environment['CATALOG_BASE_URL'] = 'http://127.0.0.1:' + str(self.catalog_port())
+        command = [sys.executable, str(ROOT / 'services/support/service.py'), '--port', str(port),
+                   '--data-dir', str(self.state / 'support')]
+        self.start_managed_service('support', port, command, environment, self.support_healthy)
+
+    def gateway_healthy(self):
+        try:
+            with urllib.request.urlopen('http://127.0.0.1:'+str(self.settings['web_port'])+'/api/site/health', timeout=10) as response:
+                return json.load(response).get('service') == 'gdstar-unified'
+        except (OSError, ValueError):
+            return False
+
+    def start_gateway(self):
+        port = self.settings['web_port']
+        command = [sys.executable, str(HERE/'gateway.py'), '--port', str(port),
+                   '--catalog-port', str(self.catalog_port()), '--orders-port', str(self.orders_port()),
+                   '--support-port', str(self.support_port())]
+        self.start_managed_service('gateway', port, command, os.environ.copy(), self.gateway_healthy)
+
+    def start_managed_service(self, name, port, command, environment, healthy):
+        if healthy():
+            record = self.state/(name+'-process.json')
+            if not record.exists() or not self.process_matches(name,read(record)):
+                raise RuntimeError(name+' is running without a matching deployment process; it was not adopted')
+            print(f'{name} already running: http://localhost:{port}')
+            return
+        if not port_free(port):
+            raise RuntimeError(f'{name} port already in use')
+        logfile = self.state / (name + '.log')
         options = {}
         if os.name == 'nt':
             options['creationflags'] = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
@@ -256,14 +369,14 @@ class Deployment:
         with logfile.open('ab') as log:
             process = subprocess.Popen(command, cwd=ROOT, env=environment, stdin=subprocess.DEVNULL,
                                        stdout=log, stderr=log, **options)
-        record = self.state / 'orders-process.json'
-        write(record, dict(pid=process.pid, python=sys.executable, port=self.orders_port()))
+        record = self.state / (name + '-process.json')
+        write(record, dict(pid=process.pid, python=sys.executable, port=port, root=str(ROOT)))
         for attempt in range(30):
             if process.poll() is not None:
                 record.unlink(missing_ok=True)
-                raise RuntimeError('Orders service did not start; inspect ' + str(logfile))
-            if self.orders_healthy():
-                print('Orders portal: http://localhost:' + str(self.orders_port()))
+                raise RuntimeError(name + ' service did not start; inspect ' + str(logfile))
+            if healthy():
+                print(f'{name}: http://localhost:{port}')
                 return
             time.sleep(1)
         process.terminate()
@@ -273,29 +386,57 @@ class Deployment:
             process.kill()
             process.wait()
         record.unlink(missing_ok=True)
-        raise RuntimeError('Orders service startup timed out; inspect ' + str(logfile))
+        raise RuntimeError(name + ' startup timed out; inspect ' + str(logfile))
 
     def stop_orders_api(self):
-        record = self.state / 'orders-process.json'
-        if not record.exists():
-            return
-        managed = read(record)
+        self.stop_managed_service('orders')
+
+    def process_matches(self, name, managed):
         pid = int(managed['pid'])
-        result = subprocess.run(['ps', '-p', str(pid), '-o', 'command='],
-                                capture_output=True, text=True)
-        command = result.stdout.strip()
+        command = subprocess.run(['ps','-p',str(pid),'-o','command='], capture_output=True,text=True).stdout.strip()
+        if not command: return False
+        if name == 'catalog':
+            return (str(ROOT/'real_parts/tools/serve.py') in command and
+                    '--config '+str(self.state/'catalog.json') in command and
+                    managed.get('config') == str(self.state/'catalog.json'))
+        if int(managed.get('port',0)) != {'orders':self.orders_port(), 'support':self.support_port(), 'gateway':self.settings['web_port']}[name]:
+            return False
+        if name == 'orders':
+            expected = '-m services.orders.app serve --port '+str(managed['port'])
+            proc_cwd = Path('/proc')/str(pid)/'cwd'
+            if proc_cwd.exists(): same_root = proc_cwd.resolve() == ROOT.resolve()
+            elif shutil.which('lsof'):
+                cwd = subprocess.run(['lsof','-a','-p',str(pid),'-d','cwd','-Fn'],capture_output=True,text=True).stdout
+                same_root = ('n'+str(ROOT)) in cwd.splitlines()
+            else: same_root = False
+        elif name == 'support':
+            expected = f"{ROOT/'services/support/service.py'} --port {managed['port']} --data-dir {self.state/'support'}"
+            same_root = True
+        else:
+            expected = f"{HERE/'gateway.py'} --port {managed['port']} --catalog-port {self.catalog_port()} --orders-port {self.orders_port()} --support-port {self.support_port()}"
+            same_root = managed.get('root',str(ROOT)) == str(ROOT)
+        return same_root and expected in command
+
+    def stop_managed_service(self, name):
+        record = self.state/(name+'-process.json')
+        if not record.exists(): return
+        managed=read(record); pid=int(managed['pid'])
+        command=subprocess.run(['ps','-p',str(pid),'-o','command='],capture_output=True,text=True).stdout.strip()
         if command:
-            expected = '-m services.orders.app serve --port ' + str(managed['port'])
-            if managed['python'] not in command or expected not in command:
-                raise RuntimeError('Process does not match this orders service record; nothing was stopped')
-            os.kill(pid, signal.SIGTERM)
+            if not self.process_matches(name,managed):
+                raise RuntimeError('Process does not match this deployment; nothing was stopped')
+            os.kill(pid,signal.SIGTERM)
+            for _ in range(50):
+                if port_free(managed['port']): break
+                time.sleep(0.1)
         record.unlink()
 
     def start_api(self):
         # A recreated backend can receive a different container IP; refresh nginx's upstream first.
-        self.compose('exec', '-T', 'frontend', 'nginx', '-s', 'reload', capture=True)
+        if not self.settings.get('external_erp'):
+            self.compose('exec', '-T', 'frontend', 'nginx', '-s', 'reload', capture=True)
         credential = read(self.state / 'erp-readonly.json')
-        request = urllib.request.Request('http://127.0.0.1:' + str(self.settings['erp_port'])
+        request = urllib.request.Request(read(self.state/'catalog.json')['erp_url'].rstrip('/')
                                          + '/api/resource/Item?limit_page_length=1',
                                          headers={'Authorization': 'token ' + credential['api_key'] + ':' + credential['api_secret']})
         for attempt in range(60):
@@ -309,9 +450,12 @@ class Deployment:
                 raise RuntimeError('New ERP reader endpoint is not ready; inspect this deployment with status')
             time.sleep(1)
         if self.healthy():
+            record = self.state/'process.json'
+            if not record.exists() or not self.process_matches('catalog',read(record)):
+                raise RuntimeError('Catalog is running without a matching deployment process; it was not adopted')
             print('Website already running: http://localhost:' + str(self.settings['web_port']))
             return
-        if not port_free(self.settings['web_port']):
+        if not port_free(self.catalog_port()):
             raise RuntimeError('Website port belongs to an unverified service; nothing was stopped')
         logfile = self.state / 'server.log'
         with logfile.open('ab') as log:
@@ -332,14 +476,16 @@ class Deployment:
     def start(self):
         if not self.settings or not self.settings['installed']:
             raise RuntimeError('Complete install first')
-        self.compose('up', '-d')
+        self.upgrade_settings()
+        if not self.settings.get('external_erp'):
+            self.compose('up', '-d')
         self.configuration()
         self.start_api()
-        self.setup_orders_staff()
+        self.start_support_api()
         self.start_orders_api()
+        self.start_gateway()
 
-    def stop(self):
-        self.stop_orders_api()
+    def stop_api(self):
         record = self.state / 'process.json'
         if record.exists():
             managed = read(record)
@@ -355,22 +501,35 @@ class Deployment:
                 if expected not in result.stdout or '--config' not in result.stdout or config_argument not in result.stdout:
                     raise RuntimeError('Process does not match this deployment record; nothing was stopped')
                 os.kill(pid, signal.SIGTERM)
+                for _ in range(50):
+                    if port_free(self.catalog_port()): break
+                    time.sleep(0.1)
             record.unlink()
             pidfile = self.state / 'server.pid'
             if pidfile.exists() and int(pidfile.read_text().strip()) == pid:
                 pidfile.unlink()
-        self.compose('stop')
-        print('Stopped this deployment; database volumes retained.')
+
+    def stop(self):
+        self.stop_managed_service('gateway')
+        self.stop_managed_service('support')
+        self.stop_orders_api()
+        self.stop_api()
+        if not self.settings.get('external_erp'):
+            self.compose('stop')
+        print('Stopped this website; ERP records and database volumes retained.')
 
     def status(self):
         if not self.settings:
             print('Not installed')
             return
-        self.compose('ps')
-        print('Website ready: ' + str(self.healthy()))
+        if not self.settings.get('external_erp'):
+            self.compose('ps')
+        print('Unified website ready: ' + str(self.gateway_healthy()))
+        print('Catalog ready: ' + str(self.healthy()))
         print('ERP: http://localhost:' + str(self.settings['erp_port']))
         print('Website: http://localhost:' + str(self.settings['web_port']))
         print('Orders service ready: ' + str(self.orders_healthy()))
+        print('Support service ready: ' + str(self.support_healthy()))
 
     def pim(self):
         self.start()
@@ -380,17 +539,21 @@ class Deployment:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['install', 'start', 'stop', 'status', 'pim'])
+    parser.add_argument('action', choices=['install', 'start', 'stop', 'status', 'pim', 'attach', 'setup_orders_staff'])
     parser.add_argument('--state-dir', type=Path, default=HERE / 'state')
     parser.add_argument('--erp-port', type=int, default=8082)
     parser.add_argument('--web-port', type=int, default=8091)
+    parser.add_argument('--existing-config', type=Path, help='Existing Catalog config; attach uses its read-only ERP connection')
     args = parser.parse_args()
     if not all(1024 <= port <= 65535 for port in (args.erp_port, args.web_port)):
         parser.error('Ports must be between 1024 and 65535')
     if not shutil.which('docker'):
         parser.error('Install and start Docker Desktop / Docker Compose first')
     deployment = Deployment(args.state_dir)
-    if args.action == 'install':
+    if args.action == 'attach':
+        if not args.existing_config: parser.error('attach requires --existing-config')
+        deployment.attach(args.existing_config, args.web_port)
+    elif args.action == 'install':
         deployment.install(args.erp_port, args.web_port)
     else:
         getattr(deployment, args.action)()

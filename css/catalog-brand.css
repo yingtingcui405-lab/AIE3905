@@ -117,3 +117,86 @@
 @media(prefers-reduced-motion:reduce){
  .storefront .catalog-detail-page .product-main-image,.storefront .catalog-detail-page .product-buy-box .quote-button{transition:none;transform:none}
 }
+
+.catalog-index .catalog-support-float {
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 24px;
+  border: 1px solid #dc9866;
+  border-radius: 999px;
+  background: #23251f;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 5px 18px #16181040;
+  transition: transform .18s ease-out, box-shadow .18s ease-out,
+              background-color .18s ease-out, border-color .18s ease-out;
+}
+.catalog-support-float::before, .detail-support-link::before {
+  content: "";
+  width: 17px;
+  height: 13px;
+  border: 2px solid #ffac70;
+  border-radius: 6px 6px 6px 1px;
+}
+.catalog-index .catalog-support-float::before {
+  width: 22px;
+  height: 17px;
+  background: radial-gradient(circle, currentColor 1px, transparent 1.5px) center / 5px 100% repeat-x;
+  color: #ffac70;
+}
+@media (hover: hover) and (pointer: fine) {
+  .catalog-index .catalog-support-float:hover {
+    background-color: #34372e;
+    border-color: #ffac70;
+    box-shadow: 0 8px 22px #16181045;
+    transform: translateY(-3px);
+  }
+}
+.catalog-index .catalog-support-float:active {
+  background-color: #1c1e18;
+  box-shadow: 0 2px 6px #16181036;
+  transform: scale(.98);
+}
+@media (prefers-reduced-motion: reduce) {
+  .catalog-index .catalog-support-float { transition: none; }
+  .catalog-index .catalog-support-float:is(:hover, :active) { transform: none; }
+}
+.catalog-support-float:focus-visible, .detail-support-link:focus-visible {
+  outline: 3px solid #f09652;
+  outline-offset: 3px;
+}
+.product-buy-box .detail-support-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  margin-top: 10px;
+  padding: 8px 14px;
+  border-radius: 4px;
+  background: #23251f;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+.product-buy-box .detail-support-link:hover { background: #393b32; }
+@media (max-width: 750px) {
+  .catalog-index .catalog-support-float {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    min-height: 50px;
+    padding: 0 18px;
+    font-size: 16px;
+  }
+  .catalog-index .site-footer { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+}

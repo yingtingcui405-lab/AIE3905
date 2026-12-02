@@ -1,0 +1,24 @@
+{
+  "products": [
+    {
+      "sku": "EXAMPLE-BRAKE-001",
+      "name": "示例刹车片（请替换为实际商品）",
+      "category": "制动系统",
+      "brand": "示例品牌",
+      "oe_numbers": [],
+      "vehicle_models": "",
+      "years": "",
+      "engine": "",
+      "fitment_status": "unverified",
+      "fitment_source": "",
+      "specs": "",
+      "position": "",
+      "pack_qty": 1,
+      "description": "仅为导入格式示例；不代表真实商品或可靠适配关系。请核实并替换所有字段。",
+      "price": null,
+      "stock": null,
+      "install_notes": "安装前请由专业人员核对原厂编号、车型信息、规格及安装位置。",
+      "is_example": true
+    }
+  ]
+}

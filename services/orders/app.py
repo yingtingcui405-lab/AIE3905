@@ -27,8 +27,9 @@ from . import map_api
 ROOT = Path(__file__).resolve().parents[2]
 WEB_ROOT = ROOT / "assets" / "modules" / "orders"
 DATABASE = Path(os.environ.get("ORDERS_DB", str(ROOT / "services" / "orders" / "state" / "orders.sqlite3")))
-CATALOG_BASE_URL = os.environ.get("CATALOG_BASE_URL", "http://127.0.0.1:8091").rstrip("/")
+CATALOG_BASE_URL = os.environ.get("CATALOG_BASE_URL", "http://127.0.0.1:8093").rstrip("/")
 MAIN_SITE_URL = os.environ.get("MAIN_SITE_URL", "http://localhost:8091").rstrip("/")
+SUPPORT_BASE_URL = os.environ.get("SUPPORT_BASE_URL", "http://127.0.0.1:8765").rstrip("/")
 SESSION_SECONDS = 7 * 24 * 60 * 60
 PBKDF2_ITERATIONS = 260_000
 ORDER_STATUSES = {"new", "review", "quoted", "confirmed", "declined", "closed"}
@@ -162,6 +163,13 @@ def initialize_database() -> None:
             );
             CREATE INDEX IF NOT EXISTS orders_customer_created_idx ON orders(customer_id, created_at DESC);
             CREATE INDEX IF NOT EXISTS orders_status_created_idx ON orders(status, created_at DESC);
+            CREATE TABLE IF NOT EXISTS inquiry_requests (
+                customer_id TEXT NOT NULL REFERENCES customers(id),
+                request_id TEXT NOT NULL,
+                payload_hash TEXT NOT NULL,
+                order_id TEXT NOT NULL REFERENCES orders(id),
+                PRIMARY KEY(customer_id, request_id)
+            );
             CREATE TABLE IF NOT EXISTS order_audit (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
@@ -270,6 +278,8 @@ def order_line(product: dict[str, Any], quantity: object) -> dict[str, Any]:
         "manufacturer_part_number": product.get("manufacturer_part_number"),
         "brand": product.get("brand"),
         "name": product.get("name"),
+        "names": product.get("names", {}),
+        "inquiry_unit": product.get("inquiry_unit"),
         "quantity": quantity,
         "unit": product.get("uom") or "piece",
     }
@@ -354,17 +364,23 @@ class OrdersHandler(BaseHTTPRequestHandler):
     def get_session(self, account_type: str | None = None) -> dict[str, Any] | None:
         cookie = SimpleCookie()
         cookie.load(self.headers.get("Cookie", ""))
-        morsel = cookie.get("orders_session")
-        if not morsel:
-            return None
+        # Customer and employee tabs can remain signed in simultaneously.
+        # The old cookie is still accepted for existing staff sessions.
+        names = (["orders_session"] if account_type == "customer" else
+                 ["orders_staff_session", "orders_session"] if account_type == "staff" else
+                 ["orders_session", "orders_staff_session"])
         with connect() as connection:
-            row = connection.execute(
-                "SELECT * FROM sessions WHERE token_hash = ? AND expires_at > ?",
-                (token_hash(morsel.value), time.time()),
-            ).fetchone()
-        if not row or (account_type and row["account_type"] != account_type):
-            return None
-        return dict(row)
+            for name in names:
+                morsel = cookie.get(name)
+                if not morsel:
+                    continue
+                row = connection.execute(
+                    "SELECT * FROM sessions WHERE token_hash = ? AND expires_at > ?",
+                    (token_hash(morsel.value), time.time()),
+                ).fetchone()
+                if row and (not account_type or row["account_type"] == account_type):
+                    return dict(row)
+        return None
 
     def require_session(self, account_type: str) -> dict[str, Any] | None:
         session = self.get_session(account_type)
@@ -389,15 +405,17 @@ class OrdersHandler(BaseHTTPRequestHandler):
                 (token_hash(token), csrf, account_type, account_id, role, expires_at),
             )
         secure = "; Secure" if os.environ.get("ORDERS_SECURE_COOKIE") == "1" else ""
-        cookie = f"orders_session={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={SESSION_SECONDS}{secure}"
+        cookie_name = "orders_staff_session" if account_type == "staff" else "orders_session"
+        cookie = f"{cookie_name}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age={SESSION_SECONDS}{secure}"
         return token, csrf, cookie
 
-    def expire_session(self, session: dict[str, Any] | None) -> str:
+    def expire_session(self, session: dict[str, Any] | None, account_type: str) -> str:
         if session:
             with connect() as connection:
                 connection.execute("DELETE FROM sessions WHERE token_hash = ?", (session["token_hash"],))
         secure = "; Secure" if os.environ.get("ORDERS_SECURE_COOKIE") == "1" else ""
-        return f"orders_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0{secure}"
+        cookie_name = "orders_staff_session" if account_type == "staff" else "orders_session"
+        return f"{cookie_name}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0{secure}"
 
     def do_GET(self) -> None:
         parsed = urllib.parse.urlsplit(self.path)
@@ -416,7 +434,7 @@ class OrdersHandler(BaseHTTPRequestHandler):
                         "accountType": session["account_type"],
                         "accountId": session["account_id"],
                         "role": session["role"],
-                        "csrfToken": self._csrf_for_cookie(),
+                        "csrfToken": session["csrf_token"],
                     })
             elif path == "/api/profile":
                 session = self.require_session("customer")
@@ -444,7 +462,7 @@ class OrdersHandler(BaseHTTPRequestHandler):
                     "authenticated": bool(session),
                     "username": session["account_id"] if session else None,
                     "role": session["role"] if session else None,
-                    "csrfToken": self._csrf_for_cookie() if session else None,
+                    "csrfToken": session["csrf_token"] if session else None,
                 })
             elif path == "/api/staff/orders":
                 session = self.require_session("staff")
@@ -456,6 +474,17 @@ class OrdersHandler(BaseHTTPRequestHandler):
                 self.serve_file("staff.html")
             elif path == "/logistics":
                 self.serve_file("logistics.html")
+            elif path == "/support":
+                params = {key: query[key][0] for key in ("product_id", "lang") if key in query}
+                base = urllib.parse.urlsplit(SUPPORT_BASE_URL)
+                host = self.headers.get("Host", "").partition(":")[0].lower()
+                if base.hostname in {"localhost", "127.0.0.1"} and host in {"localhost", "127.0.0.1"}:
+                    # Keep top-level navigation same-site across the two local ports.
+                    authority = host if base.port is None else f"{host}:{base.port}"
+                    base = base._replace(netloc=authority)
+                self.send_response(302)
+                self.send_header("Location", base.geturl() + "/customer?" + urllib.parse.urlencode(params))
+                self.end_headers()
             elif path in {"/products.html", "/product.html", "/logistics.html"}:
                 target = f"{MAIN_SITE_URL}{path}{'?' + parsed.query if parsed.query else ''}"
                 self.send_response(302)
@@ -475,19 +504,6 @@ class OrdersHandler(BaseHTTPRequestHandler):
         except sqlite3.Error:
             traceback.print_exc(file=sys.stderr)
             self.send_json(503, {"error": "Order storage is temporarily unavailable."})
-
-    def _csrf_for_cookie(self) -> str | None:
-        cookie = SimpleCookie()
-        cookie.load(self.headers.get("Cookie", ""))
-        morsel = cookie.get("orders_session")
-        if not morsel:
-            return None
-        with connect() as connection:
-            row = connection.execute(
-                "SELECT csrf_token FROM sessions WHERE token_hash = ? AND expires_at > ?",
-                (token_hash(morsel.value), time.time()),
-            ).fetchone()
-        return row["csrf_token"] if row else None
 
     def do_POST(self) -> None:
         path = urllib.parse.urlsplit(self.path).path
@@ -675,7 +691,7 @@ class OrdersHandler(BaseHTTPRequestHandler):
         session = self.get_session(account_type)
         if session and not self.check_csrf(session):
             return
-        self.send_json(200, {"authenticated": False}, {"Set-Cookie": self.expire_session(session)})
+        self.send_json(200, {"authenticated": False}, {"Set-Cookie": self.expire_session(session, account_type)})
 
     def customer_profile(self, customer_id: str) -> None:
         with connect() as connection:
@@ -801,24 +817,27 @@ class OrdersHandler(BaseHTTPRequestHandler):
             "address": clean_text(payload["address"], "Street address", 240, 0),
             "postcode": clean_text(payload["postcode"], "Postal code", 20, 0),
         }
-        if "latitude" in payload or "longitude" in payload:
-            latitude, longitude = address_coordinates(payload)
+        with connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            previous = connection.execute(
+                "SELECT * FROM addresses WHERE customer_id=? AND id=?", (customer_id, address_id)
+            ).fetchone()
+            if previous is None:
+                self.send_json(404, {"error": "Saved address not found."})
+                return
+            if "latitude" in payload or "longitude" in payload:
+                latitude, longitude = address_coordinates(payload)
+            elif any(address[key] != previous[key] for key in ("city", "address", "postcode")):
+                # A point selected for the old address is not evidence for the edited address.
+                latitude, longitude = None, None
+            else:
+                latitude, longitude = previous["latitude"], previous["longitude"]
             address.update({"latitude": latitude, "longitude": longitude})
-            update = (
+            connection.execute(
                 "UPDATE addresses SET label=?,city=?,address=?,postcode=?,latitude=?,longitude=? WHERE customer_id=? AND id=?",
                 (address["label"], address["city"], address["address"], address["postcode"],
                  latitude, longitude, customer_id, address_id),
             )
-        else:
-            update = (
-                "UPDATE addresses SET label=?,city=?,address=?,postcode=? WHERE customer_id=? AND id=?",
-                (address["label"], address["city"], address["address"], address["postcode"], customer_id, address_id),
-            )
-        with connect() as connection:
-            cursor = connection.execute(*update)
-            if cursor.rowcount == 0:
-                self.send_json(404, {"error": "Saved address not found."})
-                return
         self.send_json(200, {"address": {"id": address_id, **address}})
 
     def set_default_address(self, address_id: str, customer_id: str) -> None:
@@ -860,12 +879,31 @@ class OrdersHandler(BaseHTTPRequestHandler):
         self.send_json(200, {"saved": True})
 
     def create_order(self, customer_id: str) -> None:
+        payload = self.read_json(16_384)
+        if set(payload) - {"items", "addressId", "identifier", "note", "requestId"}:
+            raise ValueError("Inquiry contains unsupported fields.")
+        request_id = payload.get("requestId")
+        if request_id is not None:
+            request_id = clean_text(request_id, "Request ID", 120, 8)
+        payload_hash = hashlib.sha256(json.dumps(
+            {key: value for key, value in payload.items() if key != "requestId"},
+            sort_keys=True, ensure_ascii=False, separators=(",", ":")
+        ).encode()).hexdigest()
+        if request_id:
+            with connect() as connection:
+                existing = connection.execute(
+                    "SELECT * FROM inquiry_requests WHERE customer_id=? AND request_id=?",
+                    (customer_id, request_id),
+                ).fetchone()
+            if existing:
+                if existing["payload_hash"] != payload_hash:
+                    self.send_json(409, {"error": "Request ID already used for different inquiry details."})
+                else:
+                    self.send_json(200, {"id": existing["order_id"], "replayed": True})
+                return
         if not rate_allowed("inquiry", customer_id, 12, 3600):
             self.send_json(429, {"error": "Too many inquiries. Please wait before submitting again."})
             return
-        payload = self.read_json(16_384)
-        if set(payload) - {"items", "addressId", "identifier", "note"}:
-            raise ValueError("Inquiry contains unsupported fields.")
         lines_input = payload.get("items")
         if not isinstance(lines_input, list) or not 1 <= len(lines_input) <= 50:
             raise ValueError("Choose between 1 and 50 catalogue items.")
@@ -897,6 +935,18 @@ class OrdersHandler(BaseHTTPRequestHandler):
         now = utc_now()
         order_id = f"YS-{datetime.now(timezone.utc).strftime('%Y%m%d')}-{secrets.token_hex(3).upper()}"
         with connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            if request_id:
+                existing = connection.execute(
+                    "SELECT * FROM inquiry_requests WHERE customer_id=? AND request_id=?",
+                    (customer_id, request_id),
+                ).fetchone()
+                if existing:
+                    if existing["payload_hash"] != payload_hash:
+                        self.send_json(409, {"error": "Request ID already used for different inquiry details."})
+                    else:
+                        self.send_json(200, {"id": existing["order_id"], "replayed": True})
+                    return
             connection.execute(
                 """INSERT INTO orders(
                     id,customer_id,identifier,destination_city,delivery_address_json,items_json,customer_note,
@@ -905,6 +955,11 @@ class OrdersHandler(BaseHTTPRequestHandler):
                 (order_id, customer_id, identifier, address["city"], json.dumps(address, ensure_ascii=False),
                  json.dumps(items, ensure_ascii=False), note, now, now),
             )
+            if request_id:
+                connection.execute(
+                    "INSERT INTO inquiry_requests(customer_id,request_id,payload_hash,order_id) VALUES(?,?,?,?)",
+                    (customer_id, request_id, payload_hash, order_id),
+                )
         self.send_json(201, {
             "id": order_id,
             "status": "new",
@@ -966,8 +1021,9 @@ class OrdersHandler(BaseHTTPRequestHandler):
             elif role == "logistics":
                 if order["status"] in {"declined", "closed"} or order["shipment_status"] == "delivered":
                     continue
-                for key in ("display_name", "phone", "identifier", "customer_note", "staff_note", "checks"):
+                for key in ("display_name", "phone", "identifier", "customer_note", "staff_note"):
                     order.pop(key, None)
+                order["checks"] = {"shipping": bool(order["checks"].get("shipping", False))}
             elif role == "inquiry":
                 order.pop("checks", None)
                 order.pop("trackingEvents", None)
@@ -1005,6 +1061,8 @@ class OrdersHandler(BaseHTTPRequestHandler):
         if "status" in payload and payload["status"] not in ORDER_STATUSES:
             raise ValueError("Unknown inquiry status.")
         with connect() as connection:
+            # Lock before reading so parallel departments merge into the latest checklist.
+            connection.execute("BEGIN IMMEDIATE")
             row = connection.execute("SELECT status,checks_json,staff_note FROM orders WHERE id=?", (order_id,)).fetchone()
             if not row:
                 self.send_json(404, {"error": "Inquiry not found."})
@@ -1058,6 +1116,7 @@ class OrdersHandler(BaseHTTPRequestHandler):
         now = utc_now()
         event = {"status": status, "note": note, "updatedAt": now, "updatedBy": username}
         with connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
             row = connection.execute(
                 "SELECT status,tracking_events_json FROM orders WHERE id=?", (order_id,)
             ).fetchone()

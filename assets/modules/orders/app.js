@@ -7,11 +7,11 @@
       staffLink: 'Сотрудникам', customerPortal: 'Кабинет покупателя',
       serviceEyebrow: 'СЕРВИС ДЛЯ ПОКУПАТЕЛЕЙ', serviceTitle: 'Запчасти.<br><em>Ваш кабинет.</em>',
       serviceIntro: 'Ищите товары в актуальном каталоге, сохраняйте детали и адреса, следите за запросами и обновлениями доставки.',
-      prototypeNote: 'Учебный прототип: запрос не является подтверждённым заказом. Цены, резервирование товара, оплата и синхронизация с перевозчиком не подключены.',
+      prototypeNote: 'Запрос не является подтверждённым заказом. Цены, резервирование товара, оплата и синхронизация с перевозчиком не подключены.',
       accountAccess: 'ДОСТУП К АККАУНТУ', signInTitle: 'Войдите, чтобы сохранять активность',
       authHelp: 'Используйте номер телефона в международном формате, например +7 900 000-00-00.',
       signIn: 'Войти', createAccount: 'Создать аккаунт', name: 'Имя', phone: 'Телефон',
-      password: 'Пароль', authDisclaimer: 'Локальный учебный прототип. SMS-подтверждение и вход через соцсети не подключены.',
+      password: 'Пароль', authDisclaimer: 'SMS-подтверждение и вход через соцсети не подключены.',
       accountOverview: 'ОБЗОР АККАУНТА', hello: 'Здравствуйте', signOut: 'Выйти',
       catalogEyebrow: 'АКТУАЛЬНЫЙ КАТАЛОГ', browseParts: 'Подбор запчастей',
       openMainCatalog: 'Открыть основной каталог', searchParts: 'Поиск по названию, SKU или номеру производителя',
@@ -29,7 +29,7 @@
       brand: 'Бренд', price: 'Цена', stock: 'Наличие', priceUnknown: 'по запросу',
       stockUnknown: 'неизвестно', inStock: 'в наличии по каталогу', outOfStock: 'нет в наличии по каталогу',
       addToInquiry: 'Добавить в запрос', added: 'Добавлено', addFavorite: 'В избранное',
-      removeFavorite: 'Убрать', openProduct: 'Открыть товар', noProducts: 'Товары не найдены.',
+      removeFavorite: 'Убрать', openProduct: 'Открыть товар', askProduct: 'Спросить о товаре', noProducts: 'Товары не найдены.',
       searchError: 'Не удалось загрузить каталог. Проверьте доступность основного сайта.',
       signInRequired: 'Войдите или создайте аккаунт, чтобы сохранять товары и отправлять запросы.',
       noItems: 'Добавьте товары из каталога, чтобы подготовить запрос.',
@@ -54,7 +54,7 @@
       savedProductsUnavailable: 'Часть сохранённых товаров больше недоступна в каталоге.',
       staffEyebrow: 'РАБОЧЕЕ МЕСТО СОТРУДНИКА', staffTitle: 'Проверка<br><em>запросов.</em>',
       staffIntro: 'Проверяйте запросы по отделам, фиксируйте проверки и вручную обновляйте статусы отправлений.',
-      staffBoundary: 'Локальный учебный прототип. Нет записи в ERP, резервирования, платежей или синхронизации с перевозчиком.',
+      staffBoundary: 'Результаты проверки сохраняются в рабочем месте. Запрос не создаёт продажу, резервирование, платёж или бронирование перевозки.',
       staffAccess: 'ДОСТУП СОТРУДНИКА', staffSignIn: 'Войдите в рабочее место',
       staffLoginHelp: 'Аккаунты создаёт оператор сервиса. Паролей по умолчанию нет.',
       username: 'Имя пользователя', staffWorkspace: 'РАБОЧЕЕ МЕСТО', welcomeStaff: 'Здравствуйте',
@@ -86,11 +86,11 @@
       staffLink: 'Staff', customerPortal: 'Customer portal',
       serviceEyebrow: 'CUSTOMER SERVICE', serviceTitle: 'Your parts.<br><em>Your account.</em>',
       serviceIntro: 'Browse the live catalogue, save parts and delivery addresses, and follow inquiry and shipment updates in one place.',
-      prototypeNote: 'Course prototype: an inquiry is not a confirmed order. Prices, stock reservations, payments and carrier synchronization are not enabled.',
+      prototypeNote: 'An inquiry is not a confirmed order. Prices, stock reservations, payments and carrier synchronization are not enabled.',
       accountAccess: 'ACCOUNT ACCESS', signInTitle: 'Sign in to save your activity',
       authHelp: 'Use your phone number in international format, for example +7 900 000-00-00.',
       signIn: 'Sign in', createAccount: 'Create account', name: 'Name', phone: 'Phone',
-      password: 'Password', authDisclaimer: 'Local course prototype. SMS verification and social sign-in are not connected.',
+      password: 'Password', authDisclaimer: 'SMS verification and social sign-in are not connected.',
       accountOverview: 'ACCOUNT OVERVIEW', hello: 'Hello', signOut: 'Sign out',
       catalogEyebrow: 'LIVE CATALOGUE', browseParts: 'Browse parts',
       openMainCatalog: 'Open main catalogue', searchParts: 'Search name, SKU or manufacturer number',
@@ -108,7 +108,7 @@
       brand: 'Brand', price: 'Price', stock: 'Availability', priceUnknown: 'on request',
       stockUnknown: 'unknown', inStock: 'catalogue: in stock', outOfStock: 'catalogue: out of stock',
       addToInquiry: 'Add to inquiry', added: 'Added', addFavorite: 'Save favourite',
-      removeFavorite: 'Remove', openProduct: 'Open product', noProducts: 'No matching products.',
+      removeFavorite: 'Remove', openProduct: 'Open product', askProduct: 'Ask about this part', noProducts: 'No matching products.',
       searchError: 'Could not load the catalogue. Check that the main site is available.',
       signInRequired: 'Sign in or create an account to save products and submit inquiries.',
       noItems: 'Add catalogue products to prepare an inquiry.',
@@ -133,7 +133,7 @@
       savedProductsUnavailable: 'Some saved products are no longer available in the catalogue.',
       staffEyebrow: 'STAFF WORKSPACE', staffTitle: 'Inquiry<br><em>review.</em>',
       staffIntro: 'Review requests by department, record checks and update manually maintained shipment progress.',
-      staffBoundary: 'Local course prototype. No ERP writes, stock reservations, payments or carrier synchronization.',
+      staffBoundary: 'Review results are saved in this workspace. A request does not create a sale, inventory reservation, payment or carrier booking.',
       staffAccess: 'STAFF ACCESS', staffSignIn: 'Sign in to your workspace',
       staffLoginHelp: 'Accounts are provisioned by the service operator. There are no default staff passwords.',
       username: 'Username', staffWorkspace: 'STAFF WORKSPACE', welcomeStaff: 'Welcome',
@@ -165,11 +165,11 @@
       customerPortal: '顾客中心', serviceEyebrow: '顾客服务',
       serviceTitle: '查找配件。<br><em>管理账户。</em>',
       serviceIntro: '浏览实时商品目录，收藏商品和收货地址，并查看询价处理及物流状态更新。',
-      prototypeNote: '课程项目原型：询价不等于订单确认。当前不提供确定价格、库存预留、付款或承运商自动同步。',
+      prototypeNote: '询价不等于订单确认。当前不提供确定价格、库存预留、付款或承运商自动同步。',
       accountAccess: '账户登录', signInTitle: '登录后保存你的操作',
       authHelp: '请使用国际格式手机号，例如 +7 900 000-00-00。',
       signIn: '登录', createAccount: '创建账户', name: '姓名', phone: '手机号',
-      password: '密码', authDisclaimer: '本地课程原型，暂未接入短信验证或第三方登录。',
+      password: '密码', authDisclaimer: '暂未接入短信验证或第三方登录。',
       accountOverview: '账户概览', hello: '你好', signOut: '退出登录',
       catalogEyebrow: '实时商品目录', browseParts: '查找配件',
       openMainCatalog: '打开主商品目录', searchParts: '搜索名称、SKU 或厂家件号',
@@ -187,7 +187,7 @@
       brand: '品牌', price: '价格', stock: '库存', priceUnknown: '需询价确认',
       stockUnknown: '未知', inStock: '目录显示有货', outOfStock: '目录显示无货',
       addToInquiry: '加入询价', added: '已加入', addFavorite: '收藏',
-      removeFavorite: '取消收藏', openProduct: '查看商品', noProducts: '没有找到匹配商品。',
+      removeFavorite: '取消收藏', openProduct: '查看商品', askProduct: '咨询这件商品', noProducts: '没有找到匹配商品。',
       searchError: '无法加载商品目录，请检查主站服务是否运行。',
       signInRequired: '登录或创建账户后即可收藏商品并提交询价。',
       noItems: '请从商品目录添加商品后再提交询价。',
@@ -212,7 +212,7 @@
       savedProductsUnavailable: '部分收藏商品已不在当前目录中。',
       staffEyebrow: '员工工作台', staffTitle: '询价审核<br><em>工作台。</em>',
       staffIntro: '按部门查看询价，记录核验结果并手动更新物流进度。',
-      staffBoundary: '本地课程原型，不写入 ERP，不预留库存、不收款，也不连接承运商。',
+      staffBoundary: '审核结果保存在工作台；询价不会自动生成销售单、预留库存、收款或预约运输。',
       staffAccess: '员工登录', staffSignIn: '登录员工工作台',
       staffLoginHelp: '员工账户由服务管理员创建，没有默认密码。',
       username: '用户名', staffWorkspace: '员工工作台', welcomeStaff: '欢迎',
@@ -244,6 +244,11 @@
   dictionaries.ru.logisticsPageTitle = 'Логистика и доставка';
   dictionaries.en.logisticsPageTitle = 'Logistics and delivery';
   dictionaries.zh.logisticsPageTitle = '物流与运输';
+  for (const [code, entries] of Object.entries({
+    zh:{companyLink:'公司介绍',siteLogistics:'物流',navLabel:'主导航',languageLabel:'语言',paginationLabel:'商品分页',accountBrand:'账户与询价',staffBrand:'员工工作台',logisticsBrand:'物流与运输',warehouseAreaEye:'GD-STAR / 10 个配送地区',globalFlowEye:'GD-STAR / 全球物流',orderDeliveryEye:'询价 / 运输'},
+    ru:{companyLink:'О компании',siteLogistics:'Логистика',navLabel:'Основная навигация',languageLabel:'Язык',paginationLabel:'Страницы каталога',accountBrand:'КАБИНЕТ И ЗАПРОСЫ',staffBrand:'РАБОЧЕЕ МЕСТО',logisticsBrand:'ЛОГИСТИКА И ДОСТАВКА',warehouseAreaEye:'GD-STAR / 10 РАЙОНОВ ДОСТАВКИ',globalFlowEye:'GD-STAR / МЕЖДУНАРОДНЫЕ МАРШРУТЫ',orderDeliveryEye:'ЗАПРОС / ДОСТАВКА'},
+    en:{companyLink:'Company',siteLogistics:'Logistics',navLabel:'Main navigation',languageLabel:'Language',paginationLabel:'Catalog pages',accountBrand:'ACCOUNT & INQUIRIES',staffBrand:'STAFF WORKSPACE',logisticsBrand:'LOGISTICS & DELIVERY',warehouseAreaEye:'GD-STAR / 10 DISTRIBUTION AREAS',globalFlowEye:'GD-STAR / GLOBAL FLOW',orderDeliveryEye:'INQUIRY / DELIVERY'}
+  })) Object.assign(dictionaries[code], entries);
   window.YX_CONTENT = dictionaries;
 
   const languageParam = new URLSearchParams(location.search).get('lang');
@@ -259,6 +264,55 @@
   let favoriteProducts = [];
   let recentProducts = [];
   let quoteItems = [];
+  let catalogPage = 1, catalogSearch = '', catalogPagination = null, catalogSequence = 0;
+  const DRAFT_KEY = 'gdstar-account-draft-v1', HANDOFF_KEY = 'gdstar-rfq-handoff-v1';
+  let inquiryDraft = readJSON(DRAFT_KEY, {items: [], sources: []});
+  function readJSON(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch { return fallback; } }
+  function saveDraft() {
+    inquiryDraft.items = quoteItems.map(({product_id, quantity}) => ({product_id, quantity}));
+    const form = document.querySelector('#quote-form');
+    if (form) {const fields = Object.fromEntries(new FormData(form)); if (!fields.addressId && !profile && inquiryDraft.fields?.addressId) fields.addressId = inquiryDraft.fields.addressId; inquiryDraft.fields = fields;}
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(inquiryDraft)); } catch { /* Keep the in-memory draft. */ }
+  }
+  function productName(product) { return product.names?.[language] || product.names?.en || product.name || product.sku; }
+  function localValue(value) { return typeof value === 'object' && value ? value[language] || value.en || '' : value || ''; }
+  async function restoreDraft() {
+    const handoff = readJSON(HANDOFF_KEY, null);
+    const rows = new Map((inquiryDraft.items || []).map(row => [row.product_id, row]));
+    if (handoff?.id && !(inquiryDraft.sources || []).some(source => source.id === handoff.id)) {
+      for (const row of handoff.items || []) if (typeof row.product_id === 'string' && Number.isInteger(row.quantity) && row.quantity > 0 && row.quantity <= 100000) rows.set(row.product_id, row);
+      inquiryDraft.sources = [...(inquiryDraft.sources || []), handoff];
+    }
+    const available = await loadProductDetails([...rows.keys()].slice(0, 50));
+    quoteItems = [...rows.values()].slice(0, 50).map(row => ({...row, product: available.find(p => p.product_id === row.product_id) || {product_id: row.product_id, sku: row.product_id, unavailable: true}}));
+    // Missing products remain visible in the draft; only explicit removal can discard them.
+    const form = $('#quote-form');
+    for (const [key, value] of Object.entries(inquiryDraft.fields || {})) {
+      const control = form?.elements.namedItem(key); if (control) control.value = value;
+    }
+    renderQuote();
+    saveDraft();
+    if (quoteItems.length && !customer) setNotice($('#auth-status'), t('signInRequired'));
+  }
+  function acknowledgeSubmission(submitted, requestId) {
+    const receiptKey = 'gdstar-rfq-applied-' + requestId;
+    if (!localStorage.getItem(receiptKey)) {
+      for (const sourceKey of new Set((inquiryDraft.sources || []).map(source => source.sourceKey).filter(key => key === 'gd-real-rfq' || key === 'gd-rfq'))) {
+        const original = readJSON(sourceKey, []);
+        const remaining = original.map(row => {
+          const sent = submitted.find(item => item.product_id === row.product_id);
+          return sent ? {...row, quantity: Math.max(0, row.quantity - sent.quantity)} : row;
+        }).filter(row => row.quantity > 0);
+        localStorage.setItem(sourceKey, JSON.stringify(remaining));
+      }
+      localStorage.setItem(receiptKey, '1');
+    }
+    const pending = readJSON(HANDOFF_KEY, null);
+    if ((inquiryDraft.sources || []).some(source => source.id === pending?.id)) localStorage.removeItem(HANDOFF_KEY);
+    inquiryDraft = {items: [], sources: []};
+    localStorage.removeItem(DRAFT_KEY);
+    window.dispatchEvent(new Event('gd:lists'));
+  }
   let staffSession = null;
   let staffOrders = [];
   let selectedOrderId = '';
@@ -269,7 +323,7 @@
 
   function readSavedLanguage() {
     try {
-      return localStorage.getItem('yx-language') || 'ru';
+      return localStorage.getItem('yx-language') || localStorage.getItem('gd-lang') || 'ru';
     } catch (error) {
       console.error('Unable to read the saved language preference.', error);
       return 'ru';
@@ -283,10 +337,33 @@
       ...(options.headers || {})
     };
     if (options.method && options.method !== 'GET' && csrfToken) headers['X-CSRF-Token'] = csrfToken;
-    const response = await fetch(path, { ...options, headers, credentials: 'same-origin' });
+    const endpoint = path.startsWith('/api/catalog/') ? path : path.replace(/^\/api\//, '/api/orders/');
+    const response = await fetch(endpoint, { ...options, headers, credentials: 'same-origin' });
     const payload = await response.json();
     if (!response.ok) {
-      const error = new Error(payload.error || `HTTP ${response.status}`);
+      const originalMessage = payload.error?.message || payload.error?.code || payload.error || `HTTP ${response.status}`;
+      const messages = {
+        auth:['账号或密码不正确，请检查后重试。','Неверный логин или пароль. Проверьте и повторите.','Incorrect account or password. Please check and retry.'],
+        login:['请先登录后继续。','Войдите, чтобы продолжить.','Please sign in to continue.'],
+        permission:['当前账户无权执行此操作，或会话已过期，请重新登录。','Недостаточно прав или сессия устарела. Войдите снова.','This account cannot perform the action, or the session expired. Please sign in again.'],
+        limit:['请求过于频繁，请稍后重试。','Слишком много запросов. Повторите позже.','Too many requests. Please retry later.'],
+        account:['此手机号码已有账户，请直接登录。','Для этого телефона уже есть аккаунт. Войдите.','An account already exists for this phone. Please sign in.'],
+        phone:['请填写带国家区号的有效手机号码，例如 +7 900 000 00 00。','Введите телефон с кодом страны, например +7 900 000 00 00.','Enter a valid international phone number, for example +7 900 000 00 00.'],
+        password:['密码需为 8–256 个字符。','Пароль должен содержать 8–256 символов.','Password must contain 8–256 characters.'],
+        checks:['请先完成全部部门审核，再推进询价状态。','Завершите все проверки отделов перед сменой статуса.','Complete all departmental checks before advancing the inquiry.'],
+        unavailable:['商品或记录已不可用，请刷新并核对清单。','Товар или запись недоступны. Обновите и проверьте список.','The product or record is unavailable. Refresh and review your list.'],
+        invalid:['请检查填写内容及数量，然后重试。','Проверьте данные и количество, затем повторите.','Check the entered details and quantities, then retry.'],
+        failed:['服务暂时不可用，资料已保留，请稍后重试。','Сервис временно недоступен. Черновик сохранён; повторите позже.','Service temporarily unavailable. Your draft is retained; please retry.']
+      };
+      let key = response.status === 429 ? 'limit' : response.status === 403 ? 'permission' : response.status === 401 ? 'login' : response.status === 404 ? 'unavailable' : response.status < 500 ? 'invalid' : 'failed';
+      if (/password is incorrect/.test(originalMessage)) key='auth';
+      else if (/phone number already exists/.test(originalMessage)) key='account';
+      else if (/phone number in international|valid international phone/.test(originalMessage)) key='phone';
+      else if (/Password must contain/.test(originalMessage)) key='password';
+      else if (/all five verification/.test(originalMessage)) key='checks';
+      else if (/no longer available/.test(originalMessage)) key='unavailable';
+      const error = new Error(messages[key][{zh:0,ru:1,en:2}[language]]);
+      error.originalMessage = originalMessage;
       error.status = response.status;
       throw error;
     }
@@ -335,7 +412,7 @@
         if (select) select.value = saved.id;
         $('#quote-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
       } else {
-        window.location.href = '/#quote-form';
+        window.location.href = '/account?view=inquiry&lang=' + language + '#quote-form';
       }
       return saved;
     }
@@ -351,6 +428,10 @@
   function setNotice(node, message, error = false) {
     node.textContent = message;
     node.classList.toggle('is-error', error);
+    const key = Object.keys(dictionaries[language]).sort((a,b) => t(b).length-t(a).length).find(key => message && typeof t(key) === 'string' && message.startsWith(t(key)));
+    node.dataset.noticeKey = key || '';
+    node.dataset.noticeSuffix = key ? message.slice(t(key).length) : '';
+    node.dataset.noticeLanguage = language;
   }
 
   function localDate(value) {
@@ -375,6 +456,10 @@
       button.classList.toggle('is-active', button.dataset.language === language);
       button.setAttribute('aria-pressed', String(button.dataset.language === language));
     });
+    $$('.notice').forEach(node => {
+      if (node.dataset.noticeKey) node.textContent = t(node.dataset.noticeKey) + (node.dataset.noticeSuffix || '');
+      else if (node.dataset.noticeLanguage && node.dataset.noticeLanguage !== language) node.textContent = '';
+    });
     document.title = page === 'staff'
       ? `GD-STAR · ${t('staffWorkspace')}`
       : page === 'logistics' ? `GD-STAR · ${t('logisticsPageTitle')}` : `GD-STAR · ${t('accountOverview')}`;
@@ -383,8 +468,10 @@
   function setLanguage(nextLanguage) {
     if (!['ru', 'zh', 'en'].includes(nextLanguage)) return;
     language = nextLanguage;
+    const address = new URL(location.href); address.searchParams.set('lang', language); history.replaceState(null, '', address);
     try {
       localStorage.setItem('yx-language', language);
+      localStorage.setItem('gd-lang', language);
     } catch (error) {
       console.error('Unable to save the language preference.', error);
     }
@@ -392,6 +479,7 @@
     if (page === 'customer') {
       setAuthMode($('#auth-form').dataset.mode || 'login');
       renderProducts(products, $('#product-results'));
+      renderPagination();
       renderSavedProducts(favoriteProducts, $('#favorites-list'), 'favoritesEmpty', true);
       renderSavedProducts(recentProducts, $('#recent-list'), 'recentEmpty');
       renderAddresses();
@@ -402,6 +490,7 @@
       if (selectedOrderId) renderStaffDetail(staffOrders.find(order => order.id === selectedOrderId));
     }
     window.dispatchEvent(new CustomEvent('gd:language', { detail: { language } }));
+    window.dispatchEvent(new CustomEvent('yx:language', { detail: { language } }));
   }
 
   window.addEventListener('orders:translations-ready', () => {
@@ -414,15 +503,34 @@
   });
   translateStatic();
 
-  async function loadCatalog(search = '') {
-    const status = $('#catalog-status');
+  function renderPagination() {
+    const container = $('#catalog-pagination');
+    if (!container) return;
+    container.replaceChildren();
+    if (!catalogPagination?.pages) return;
+    const labels = {zh: ['上一页', '下一页', '页'], ru: ['Назад', 'Далее', 'Страница'], en: ['Previous', 'Next', 'Page']}[language];
+    for (const [label, target] of [[labels[0], catalogPage - 1], [labels[1], catalogPage + 1]]) {
+      const button = element('button', 'button button-outline', label);
+      button.type = 'button'; button.disabled = target < 1 || target > catalogPagination.pages;
+      button.addEventListener('click', () => loadCatalog(catalogSearch, target));
+      container.append(button);
+      if (target < catalogPage) container.append(element('span', '', `${labels[2]} ${catalogPage} / ${catalogPagination.pages} · ${catalogPagination.total}`));
+    }
+  }
+  async function loadCatalog(search = '', requestedPage = 1) {
+    const status = $('#catalog-status'), sequence = ++catalogSequence;
     status.textContent = '';
     try {
-      const params = new URLSearchParams({ q: search, page: '1' });
+      const params = new URLSearchParams({ q: search, page: String(requestedPage), page_size: '12', sort: 'relevance' });
       const response = await api(`/api/catalog/products?${params}`);
+      if (sequence !== catalogSequence) return;
+      catalogPage = requestedPage; catalogSearch = search;
+      catalogPagination = response.data.pagination;
       products = response.data.items || [];
       renderProducts(products, $('#product-results'));
+      renderPagination();
     } catch (error) {
+      if (sequence !== catalogSequence) return;
       console.error('Unable to load the live catalogue.', error);
       setNotice(status, t('searchError'), true);
     }
@@ -430,27 +538,45 @@
 
   function productCard(product) {
     const card = element('article', 'product-card');
-    const image = product.main_image?.url;
-    if (typeof image === 'string') {
-      const match = image.match(/^\/media\/([a-f0-9]{64})\/(original|thumb|small|medium|large)$/);
-      if (match) {
-        const img = document.createElement('img');
-        img.className = 'product-image';
-        img.src = `/api/catalog/media/${match[1]}/${match[2]}`;
-        img.alt = '';
-        img.loading = 'lazy';
-        card.append(img);
+    const media = [product.main_image, ...(product.images || []), ...(product.image_fallbacks || [])].filter((photo, index, list) =>
+      photo && list.findIndex(candidate => candidate?.url === photo.url) === index &&
+      photo.photo_verified === true && ['product_photo', 'packaging_photo', 'detail_photo'].includes(photo.media_type) &&
+      /^\/(?:assets\/catalog\/gallery\/[a-f0-9]{64}\.(?:webp|jpg|jpeg|png)|media\/[a-f0-9]{64}\/(?:original|thumb|small|medium|large))$/.test(photo.url) &&
+      (photo.scope === 'sku' ? photo.actual_brand === product.brand && photo.actual_mpn === product.manufacturer_part_number : photo.scope === 'reference' && photo.difference_zh && photo.difference_ru));
+    const figure = element('figure', 'product-photo');
+    const caption = element('figcaption', 'product-photo-caption');
+    const img = document.createElement('img');
+    img.className = 'product-image'; img.loading = 'lazy'; img.decoding = 'async';
+    let imageIndex = 0;
+    const showPhoto = () => {
+      const photo = media[imageIndex++];
+      if (!photo) { img.remove(); caption.textContent = {zh: '暂无可用实拍照片', ru: 'Проверенное фото пока недоступно', en: 'Verified photograph unavailable'}[language]; return; }
+      const label = photo.scope === 'reference' ? {zh: '同类实拍参考 · 非本型号', ru: 'Фото аналогичной детали · не этой модели', en: 'Reference photograph · not this model'}[language] : {zh: '对应件号实拍', ru: 'Фото указанной детали', en: 'Exact part photograph'}[language];
+      const actual = [photo.actual_brand, photo.actual_mpn].map(value => value === '未核实' ? {zh: '未核实', ru: 'Не подтверждено', en: 'Unverified'}[language] : value).filter(Boolean).join(' · ');
+      img.alt = `${label}: ${actual}`; caption.replaceChildren(element('strong', '', `${label} · ${actual}`));
+      const details = element('details', 'photo-provenance');
+      details.append(element('summary', '', {zh:'图片说明与来源',ru:'Описание и источник фото',en:'Photo details and source'}[language]));
+      if (photo.scope === 'reference') details.append(element('p', '', localValue({zh: photo.difference_zh, ru: photo.difference_ru, en: photo.difference_en || 'Reference only. Dimensions, finish, side, interfaces and packaging may differ. Select using the listed part number and specifications.'})));
+      const credit = String(photo.credit || '').split(' · ').filter(part => !/[\u4e00-\u9fff]|без изменений|исходная фотография|полный кадр/.test(part)).join(' · ');
+      details.append(element('p', '', credit));
+      for (const [raw, text] of [[localValue(photo.source), {zh:'原始来源',ru:'Источник',en:'Source'}[language]], [photo.license_url, photo.license]]) {
+        try { const url = new URL(raw, location.origin); if (!['https:', 'http:'].includes(url.protocol)) continue;
+          const link = element('a', '', text); link.href = url.href; link.target='_blank'; link.rel='noopener noreferrer'; details.append(link, document.createTextNode(' · '));
+        } catch { /* No fabricated provenance link. */ }
       }
-    }
+      caption.append(details); img.src = photo.url;
+    };
+    img.addEventListener('error', showPhoto);
+    figure.append(img, caption); showPhoto(); card.append(figure);
     const identity = element('div', 'product-identity');
     identity.append(element('p', 'product-brand', product.brand || t('brand')));
-    const title = element('h4', 'product-name', product.name || product.sku);
+    const title = element('h4', 'product-name', productName(product));
     identity.append(title);
     identity.append(element('p', 'product-code', `${t('productCode')}: ${product.sku}`));
     if (product.manufacturer_part_number) {
       identity.append(element('p', 'product-code', `${t('manufacturerNumber')}: ${product.manufacturer_part_number}`));
     }
-    const priceValue = product.price?.amount ? `${product.price.amount} ${product.price.currency || ''}` : t('priceUnknown');
+    const priceValue = product.price?.amount != null ? `${product.price.amount} ${product.price.currency || ''}` : t('priceUnknown');
     const stockValue = product.availability?.stock_status === 'in_stock'
       ? t('inStock')
       : product.availability?.stock_status === 'out_of_stock' ? t('outOfStock') : t('stockUnknown');
@@ -461,7 +587,7 @@
     );
     const actions = element('div', 'product-actions');
     const link = element('a', 'text-action', t('openProduct'));
-    link.href = `/product.html?id=${encodeURIComponent(product.product_id)}`;
+    link.href = `/product.html?id=${encodeURIComponent(product.product_id)}&lang=${language}`;
     link.addEventListener('click', async event => {
       event.preventDefault();
       await recordRecent(product.product_id);
@@ -480,7 +606,10 @@
     favorite.setAttribute('aria-label', t('addFavorite'));
     favorite.title = t('addFavorite');
     favorite.addEventListener('click', () => saveFavorite(product.product_id));
-    actions.append(link, add, favorite);
+    const consult = element('a', 'text-action', t('askProduct'));
+    consult.href = '/support?' + new URLSearchParams({product_id: product.product_id, lang: language});
+    actions.append(link, consult);
+    if (customer) actions.append(add, favorite);
     card.append(identity, facts, actions);
     return card;
   }
@@ -520,6 +649,7 @@
   }
 
   function renderQuote() {
+    saveDraft();
     const container = $('#quote-items');
     container.replaceChildren();
     $('#quote-count').textContent = String(quoteItems.length);
@@ -530,8 +660,9 @@
     quoteItems.forEach(item => {
       const row = element('div', 'quote-item');
       const info = element('div');
-      info.append(element('strong', '', item.product.name || item.product.sku));
-      info.append(element('small', '', `${item.product.sku} · ${item.product.manufacturer_part_number || ''}`));
+      info.append(element('strong', '', productName(item.product)));
+      if (item.product.unavailable) info.append(element('small', 'danger', {zh:'商品资料暂不可用，提交前请重新核对。',ru:'Данные детали недоступны. Проверьте перед отправкой.',en:'Product details unavailable. Please review before submitting.'}[language]));
+      info.append(element('small', '', `${item.product.sku} · ${item.product.manufacturer_part_number || ''} · ${localValue(item.product.inquiry_unit) || item.product.uom || ''}`));
       const quantity = document.createElement('input');
       quantity.type = 'number';
       quantity.min = '1';
@@ -539,8 +670,9 @@
       quantity.value = String(item.quantity);
       quantity.setAttribute('aria-label', t('quantity'));
       quantity.addEventListener('change', () => {
-        item.quantity = Math.max(1, Math.min(100000, Number(quantity.value) || 1));
+        item.quantity = Math.max(1, Math.min(100000, Math.floor(Number(quantity.value)) || 1));
         quantity.value = String(item.quantity);
+        saveDraft();
       });
       const remove = element('button', 'text-action', t('removeItem'));
       remove.type = 'button';
@@ -597,7 +729,7 @@
     } catch (error) {
       console.error('Unable to read the selected map address.', error);
     }
-    const preferredValue = pendingAddressId || currentValue;
+    const preferredValue = pendingAddressId || currentValue || inquiryDraft.fields?.addressId;
     if ([...select.options].some(option => option.value === preferredValue)) {
       select.value = preferredValue;
       if (pendingAddressId) {
@@ -678,8 +810,8 @@
     }
     items.slice(0, 8).forEach(product => {
       const row = element('article', 'saved-product');
-      const link = element('a', '', product.name || product.sku);
-      link.href = `/product.html?id=${encodeURIComponent(product.product_id)}`;
+      const link = element('a', '', productName(product));
+      link.href = `/product.html?id=${encodeURIComponent(product.product_id)}&lang=${language}`;
       const detail = element('small', '', `${product.brand || ''} · ${product.sku}`);
       row.append(link, detail);
       if (allowRemove) {
@@ -717,7 +849,7 @@
       card.append(element('p', 'muted', `${order.destination_city} · ${localDate(order.created_at)}`));
       const lines = element('ul', 'order-lines');
       order.items.forEach(item => {
-        lines.append(element('li', '', `${item.name || item.sku} · ${item.sku} × ${item.quantity}`));
+        lines.append(element('li', '', `${productName(item)} · ${item.sku} × ${item.quantity}`));
       });
       card.append(lines);
       const shipment = element('div', 'shipment');
@@ -764,10 +896,12 @@
 
   function showCustomer(customerData) {
     customer = customerData;
+    renderProducts(products, $('#product-results'));
     csrfToken = customerData.csrfToken || csrfToken;
     $('#auth-panel').hidden = true;
     $('#account-panel').hidden = false;
-    loadProfile().catch(error => {
+    window.dispatchEvent(new Event('gd:session-changed'));
+    loadProfile().then(() => {if (new URLSearchParams(location.search).get('view') === 'inquiry') $('#quote-form').scrollIntoView({behavior:'smooth',block:'center'});}).catch(error => {
       console.error('Unable to load customer data.', error);
       setNotice($('#quote-status'), error.message, true);
     });
@@ -787,6 +921,7 @@
   }
 
   if (page === 'customer') {
+    $('.catalog-panel').before($('#account-panel'));
     $('#catalog-search').addEventListener('submit', event => {
       event.preventDefault();
       loadCatalog($('#catalog-query').value.trim());
@@ -863,20 +998,24 @@
       }
       submit.disabled = true;
       try {
+        const payload = {
+          addressId: data.get('addressId'), identifier: data.get('identifier'), note: data.get('note'),
+          items: quoteItems.map(item => ({product_id: item.product_id, quantity: item.quantity}))
+        };
+        const fingerprint = JSON.stringify(payload);
+        if (inquiryDraft.fingerprint !== fingerprint) {
+          inquiryDraft.requestId = crypto.randomUUID(); inquiryDraft.fingerprint = fingerprint;
+        }
+        saveDraft();
         const result = await api('/api/rfqs', {
-          method: 'POST',
-          body: JSON.stringify({
-            addressId: data.get('addressId'),
-            identifier: data.get('identifier'),
-            note: data.get('note'),
-            items: quoteItems.map(item => ({ product_id: item.product_id, quantity: item.quantity }))
-          })
+          method: 'POST', body: JSON.stringify({...payload, requestId: inquiryDraft.requestId})
         });
+        acknowledgeSubmission(payload.items, inquiryDraft.requestId);
         quoteItems = [];
         renderQuote();
         form.reset();
-        await loadProfile();
         setNotice($('#quote-status'), `${t('inquirySent')} ${result.id}`);
+        await loadProfile().catch(error => { console.error('Inquiry saved; history refresh pending.', error); });
       } catch (error) {
         console.error('Unable to submit customer inquiry.', error);
         setNotice($('#quote-status'), error.message || t('inquiryError'), true);
@@ -888,6 +1027,8 @@
       try {
         await api('/api/logout', { method: 'POST', body: '{}' });
         customer = null;
+        window.dispatchEvent(new Event('gd:session-changed'));
+        renderProducts(products, $('#product-results'));
         csrfToken = '';
         $('#account-panel').hidden = true;
         $('#auth-panel').hidden = false;
@@ -900,6 +1041,8 @@
       window.clearTimeout($('#catalog-query')._timer);
       $('#catalog-query')._timer = window.setTimeout(() => loadCatalog($('#catalog-query').value.trim()), 350);
     });
+    $('#quote-form').addEventListener('input', saveDraft);
+    restoreDraft().catch(error => setNotice($('#quote-status'), error.message, true));
     loadCatalog();
     api('/api/session').then(session => {
       if (!session.authenticated || session.accountType !== 'customer') return;
@@ -966,7 +1109,7 @@
     const lines = element('section', 'detail-section');
     lines.append(element('h4', '', t('items')));
     (order.items || []).forEach(item => {
-      lines.append(element('p', '', `${item.name || item.sku} · ${item.sku} · ${item.manufacturer_part_number || '—'} × ${item.quantity}`));
+      lines.append(element('p', '', `${productName(item)} · ${item.sku} · ${item.manufacturer_part_number || '—'} × ${item.quantity}`));
     });
     detail.append(lines);
     if (order.customer_note) {
@@ -1166,6 +1309,7 @@
 
   function showStaff(session) {
     staffSession = session;
+    window.dispatchEvent(new Event('gd:session-changed'));
     csrfToken = session.csrfToken || csrfToken;
     $('#staff-login-panel').hidden = true;
     $('#staff-dashboard').hidden = false;
@@ -1200,6 +1344,7 @@
       try {
         await api('/api/staff/logout', { method: 'POST', body: '{}' });
         staffSession = null;
+        window.dispatchEvent(new Event('gd:session-changed'));
         csrfToken = '';
         $('#staff-dashboard').hidden = true;
         $('#staff-login-panel').hidden = false;

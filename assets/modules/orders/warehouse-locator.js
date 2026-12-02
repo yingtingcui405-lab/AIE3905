@@ -705,7 +705,7 @@
       toLon: String(location.lon)
     });
     try {
-      const response = await fetch(`/api/routes?${routeParams}`, {
+      const response = await fetch(`/api/orders/routes?${routeParams}`, {
         signal: controller.signal,
         headers: { Accept: 'application/json' }
       });
@@ -802,7 +802,7 @@
     }, 25000);
     try {
       const parameters = new URLSearchParams({ q: query, language: locale() });
-      const response = await fetch(`/api/places?${parameters}`, {
+      const response = await fetch(`/api/orders/places?${parameters}`, {
         signal: controller.signal,
         headers: { Accept: 'application/json' }
       });

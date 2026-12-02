@@ -7,20 +7,23 @@
   <title>GD-STAR · Account & inquiries</title>
   <link rel="stylesheet" href="/assets/modules/orders/style.css">
   <script src="/assets/modules/orders/app.js" defer></script>
+  <link rel="stylesheet" href="/css/unified-shell.css">
+  <script src="/js/unified-shell.js" defer></script>
 </head>
 <body data-page="customer">
   <a class="skip-link" href="#main" data-i18n="skip">Перейти к содержимому</a>
-  <header class="topbar">
-    <a class="brand" href="/" aria-label="GD-STAR">
-      <span class="brand-mark" aria-hidden="true">G</span>
-      <span><strong>GD-STAR</strong><small>ACCOUNT & INQUIRIES</small></span>
+  <header id="site-header" class="topbar">
+    <a class="brand" href="/index.html" aria-label="GD-STAR">
+      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3 39 23 60 23 43 36 50 57 32 44 14 57 21 36 4 23 25 23Z" fill="currentColor"/></svg>
+      <span><strong>GD-STAR</strong><small data-i18n="accountBrand">ACCOUNT & INQUIRIES</small></span>
     </a>
-    <nav class="topnav" aria-label="Main navigation">
-      <a href="/products.html" data-i18n="catalogLink">Каталог</a>
-      <a href="/logistics" data-i18n="logisticsLink">Логистика</a>
-      <a href="/staff" data-i18n="staffLink">Сотрудникам</a>
+    <nav class="topnav" data-i18n-aria="navLabel" aria-label="Main navigation">
+      <a href="/index.html" data-i18n="companyLink">Company</a>
+      <a href="/products.html" data-i18n="catalogLink">Catalogue</a>
+      <a href="/logistics.html" data-i18n="siteLogistics">Logistics</a>
+      <a href="/account" data-i18n="customerPortal">My account</a>
     </nav>
-    <div class="language-switch" role="group" aria-label="Language">
+    <div class="language-switch" role="group" data-i18n-aria="languageLabel" aria-label="Language">
       <button type="button" data-language="ru">RU</button>
       <button type="button" data-language="zh">中文</button>
       <button type="button" data-language="en">EN</button>
@@ -34,7 +37,7 @@
         <h1 data-i18n="serviceTitle">Your parts.<br><em>Your account.</em></h1>
         <p class="intro-copy" data-i18n="serviceIntro">Browse the live catalogue, save parts and delivery addresses, and follow inquiry and shipment updates in one place.</p>
       </div>
-      <p class="prototype-note" data-i18n="prototypeNote">Course prototype: an inquiry is not a confirmed order. Prices, stock reservations, payments and carrier synchronization are not enabled.</p>
+      <p class="prototype-note" data-i18n="prototypeNote">An inquiry is not a confirmed order. Prices, stock reservations, payments and carrier synchronization are not enabled.</p>
     </section>
 
     <section class="auth-panel" id="auth-panel" aria-labelledby="auth-title">
@@ -55,8 +58,23 @@
           <button class="button button-dark" type="submit" data-i18n="signIn">Sign in</button>
           <p id="auth-status" class="notice" role="status" aria-live="polite"></p>
         </form>
-        <p class="small-note" data-i18n="authDisclaimer">Local course prototype. SMS verification and social sign-in are not connected.</p>
+        <p class="small-note" data-i18n="authDisclaimer">SMS verification and social sign-in are not connected.</p>
       </div>
+    </section>
+
+    <section class="panel catalog-panel">
+      <div class="panel-heading">
+        <div><p class="eyebrow" data-i18n="catalogEyebrow">LIVE CATALOGUE</p><h3 data-i18n="browseParts">Browse parts</h3></div>
+        <a href="/products.html" data-i18n="openMainCatalog">Open main catalogue</a>
+      </div>
+      <form id="catalog-search" class="search-form">
+        <label class="sr-only" for="catalog-query" data-i18n="searchParts">Search parts, SKU or manufacturer number</label>
+        <input id="catalog-query" type="search" maxlength="100" placeholder="Search parts, SKU or manufacturer number" data-i18n-placeholder="searchParts">
+        <button class="button button-dark" type="submit" data-i18n="search">Search</button>
+      </form>
+      <p id="catalog-status" class="notice" role="status" aria-live="polite"></p>
+      <div id="product-results" class="product-grid"></div>
+      <nav id="catalog-pagination" class="catalog-pagination" data-i18n-aria="paginationLabel" aria-label="Pagination"></nav>
     </section>
 
     <section class="account" id="account-panel" hidden>
@@ -70,18 +88,7 @@
       </div>
 
       <div class="account-grid">
-        <section class="panel catalog-panel">
-          <div class="panel-heading">
-            <div><p class="eyebrow" data-i18n="catalogEyebrow">LIVE CATALOGUE</p><h3 data-i18n="browseParts">Browse parts</h3></div>
-            <a href="/products.html" data-i18n="openMainCatalog">Open main catalogue</a>
-          </div>
-          <form id="catalog-search" class="search-form">
-            <label class="sr-only" for="catalog-query" data-i18n="searchParts">Search parts, SKU or manufacturer number</label>
-            <input id="catalog-query" type="search" maxlength="100" placeholder="Search parts, SKU or manufacturer number" data-i18n-placeholder="searchParts">
-            <button class="button button-dark" type="submit" data-i18n="search">Search</button>
-          </form>
-          <p id="catalog-status" class="notice" role="status" aria-live="polite"></p>
-          <div id="product-results" class="product-grid"></div>
+        <section class="panel">
           <div class="quote-box">
             <div class="panel-heading"><div><p class="eyebrow" data-i18n="inquiryDraft">INQUIRY DRAFT</p><h3 data-i18n="requestQuote">Request a quotation</h3></div><span id="quote-count" class="count">0</span></div>
             <div id="quote-items" class="quote-items"></div>
@@ -107,6 +114,7 @@
           </section>
           <section class="panel">
             <div class="panel-heading"><div><p class="eyebrow" data-i18n="delivery">DELIVERY</p><h3 data-i18n="addresses">Saved addresses</h3></div><span id="address-count" class="count">0</span></div>
+            <p><a class="text-action" href="/account/logistics" data-i18n="logisticsPageTitle">Logistics and delivery</a></p>
             <div id="address-list" class="address-list"></div>
             <form id="address-form" class="address-form">
               <label><span data-i18n="addressLabel">Address label</span><input name="label" maxlength="80" required></label>

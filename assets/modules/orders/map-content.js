@@ -6,10 +6,10 @@
   "cityNovosibirsk": "Новосибирск",
   "citySaintPetersburg": "Санкт-Петербург",
   "cityVladivostok": "Владивосток",
-  "logisticsCaution": "Карта и интервалы доставки — демонстрационные данные учебного прототипа. Они не подтверждают реальные маршруты, адрес склада, тарифы перевозчика или сроки поставки.",
+  "logisticsCaution": "Карта и интервалы доставки — наглядные примерные данные. Они не подтверждают реальные маршруты, адрес склада, тарифы перевозчика или сроки поставки.",
   "logisticsDestination": "Регион назначения в России",
-  "logisticsEtaDisclaimer": "Значения — параметры учебной демонстрации, не основаны на тарифах перевозчиков или истории доставки. Перед публикацией компания должна подтвердить город склада, вид транспорта и сроки по регионам.",
-  "logisticsEtaLabel": "Расчёт прототипа",
+  "logisticsEtaDisclaimer": "Значения — примерные параметры схемы, не основаны на тарифах перевозчиков или истории доставки. Перед публикацией компания должна подтвердить город склада, вид транспорта и сроки по регионам.",
+  "logisticsEtaLabel": "Примерный диапазон",
   "logisticsEtaTitle": "Динамическая демонстрация сроков",
   "logisticsEtaUnit": "дн.",
   "logisticsHeroBody": "Интерактивная схема возможных этапов закупки, консолидации и доставки по России. Страны происхождения, склад и сроки требуют подтверждения компании.",
@@ -111,7 +111,7 @@
   "warehouseZoomOut": "Уменьшить карту",
   "warehouseZunyi": "Цзуньи",
   "logisticsPageTitle": "Логистика и доставка",
-  "logisticsPrototype": "ПРОТОТИП / ДЕМО-ДАННЫЕ",
+  "logisticsPrototype": "ПРИМЕРНАЯ СХЕМА",
   "warehouseSignInToSave": "Войдите в аккаунт, чтобы сохранить адрес."
 });
   Object.assign(window.YX_CONTENT.zh, {
@@ -120,10 +120,10 @@
   "cityNovosibirsk": "新西伯利亚",
   "citySaintPetersburg": "圣彼得堡",
   "cityVladivostok": "符拉迪沃斯托克",
-  "logisticsCaution": "演示地图与配送区间仅用于课程原型，不代表真实路线、实际仓库地址、承运商报价或交付承诺。",
+  "logisticsCaution": "地图与配送区间为示例参考，不代表真实路线、实际仓库地址、承运商报价或交付承诺。",
   "logisticsDestination": "俄罗斯目的地区域",
-  "logisticsEtaDisclaimer": "以下数字为课程演示参数，不基于实际物流报价或历史签收数据。正式展示前需由企业确认仓库城市、运输方式和各地区时效。",
-  "logisticsEtaLabel": "原型模拟区间",
+  "logisticsEtaDisclaimer": "以下数字为示例参考参数，不基于实际物流报价或历史签收数据。正式展示前需由企业确认仓库城市、运输方式和各地区时效。",
+  "logisticsEtaLabel": "示例参考区间",
   "logisticsEtaTitle": "配送时效动态演示",
   "logisticsEtaUnit": "天",
   "logisticsHeroBody": "交互式展示产品可能的采购、集货与俄罗斯境内配送路径。产地、仓库位置和时效均待企业核实。",
@@ -225,7 +225,7 @@
   "warehouseZoomOut": "缩小地图",
   "warehouseZunyi": "遵义",
   "logisticsPageTitle": "物流与运输",
-  "logisticsPrototype": "课程原型 / 演示数据",
+  "logisticsPrototype": "示例参考 / 非运输承诺",
   "warehouseSignInToSave": "登录后即可保存地址。"
 });
   Object.assign(window.YX_CONTENT.en, {
@@ -234,10 +234,10 @@
   "cityNovosibirsk": "Novosibirsk",
   "citySaintPetersburg": "Saint Petersburg",
   "cityVladivostok": "Vladivostok",
-  "logisticsCaution": "The map and delivery ranges are course-demo data. They do not confirm actual routes, a warehouse address, carrier prices or delivery commitments.",
+  "logisticsCaution": "The map and delivery ranges are illustrative reference data. They do not confirm actual routes, a warehouse address, carrier prices or delivery commitments.",
   "logisticsDestination": "Destination region in Russia",
-  "logisticsEtaDisclaimer": "These values are course-demo parameters, not carrier quotes or historical delivery data. The company must confirm the warehouse city, transport mode and regional lead times before publication.",
-  "logisticsEtaLabel": "Prototype estimate",
+  "logisticsEtaDisclaimer": "These values are illustrative parameters, not carrier quotes or historical delivery data. The company must confirm the warehouse city, transport mode and regional lead times before publication.",
+  "logisticsEtaLabel": "Illustrative range",
   "logisticsEtaTitle": "Dynamic lead-time demonstration",
   "logisticsEtaUnit": "days",
   "logisticsHeroBody": "An interactive illustration of possible sourcing, consolidation and delivery stages in Russia. Product origins, warehouse location and lead times require company confirmation.",
@@ -339,7 +339,7 @@
   "warehouseZoomOut": "Zoom out",
   "warehouseZunyi": "Zunyi",
   "logisticsPageTitle": "Logistics and delivery",
-  "logisticsPrototype": "PROTOTYPE / DEMO DATA",
+  "logisticsPrototype": "ILLUSTRATIVE REFERENCE",
   "warehouseSignInToSave": "Sign in to save this address."
 });
   window.dispatchEvent(new CustomEvent('orders:translations-ready'));
