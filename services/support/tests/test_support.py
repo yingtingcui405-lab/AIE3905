@@ -70,8 +70,11 @@ class SupportTests(unittest.TestCase):
         self.sid = first['thread']['id']
         self.guest = {'Authorization':'Bearer '+first['token']}
         with patch.object(self.app, 'complete', return_value=('请核对件号。','test')) as model:
-            self.message('这件的厂家件号是什么？')
-        self.assertIn('001-L', model.call_args.args[0][0]['content'])
+            for question in ('厂家件号是什么？', '这件的厂家件号是什么？'):
+                result = self.message(question)
+                self.assertIn('001-L', result['messages'][-1]['content'])
+                self.assertEqual(result['status'], 'bot')
+        model.assert_not_called()
         self.call('handoff')
         self.assertEqual(self.call('claim', admin=True)['product']['sku'], 'SKU-A')
         self.assertEqual(second['thread']['product']['sku'], 'SKU-B')

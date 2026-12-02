@@ -175,20 +175,16 @@ class Support:
                                        (json.dumps(product, ensure_ascii=False), sid))
                 if notice:
                     return self.get(sid)
-            products = [product] if product else []
-            prompt = module.SYSTEM_PROMPT.replace('该工作台没有在线人工，不得声称已转接、已通知或已保存待办；用户需点击界面“保存待处理”。', '顾客可以点击“转人工”进入人工服务队列。只有系统能变更接待状态，你不可声称自己已完成转接。')
-            prompt += ('\n先直接回答所问内容，通常一至三句。使用纯文本，省略 Markdown 星号、标题和未询问的字段。'
-                       '只发编号时请用商品名和厂家件号向顾客确认。问适配时按零件类别只追问最有用的一项资料，'
-                       '沿用顾客已经给出的信息。目录记录不能代替实车核验。价格或库存未知时简明说明，可建议人工核实。')
-            history, budget = [], 20000
-            for m in reversed(thread['messages'][-24:]):
-                if m['role'] == 'system':
-                    continue
-                if len(m['content']) > budget:
-                    break
-                history.insert(0, {'role': 'user' if m['role'] == 'customer' else 'assistant', 'content': m['content']})
-                budget -= len(m['content'])
-            answer, _ = self.app.complete([{'role': 'system', 'content': prompt + '\n参考商品资料：' + module.dumps(products)}] + history + [{'role': 'user', 'content': content}])
+            if re.fullmatch(r'(?:请问|请告诉我|查询|查一下)?(?:这件商品|这个商品|这件|它)?的?'
+                            r'(?:厂家件号|厂家编号|制造商件号|制造商编号|原厂件号|MPN)'
+                            r'(?:是多少|是什么|多少|是什么号)?[呢吗？?。！!\s]*', content, re.I):
+                if product:
+                    mpn = product.get('manufacturer_part_number')
+                    answer = f'这件商品的厂家件号是 {mpn}。' if mpn else '商品目录尚未提供这件商品的厂家件号。'
+                else:
+                    answer = '请从商品详情页点击「咨询这件商品」，或发来完整 SKU，我可以帮您查厂家件号。'
+            else:
+                answer = self.model_answer(module, product, thread, content)
             with lock:
                 current = self.get(sid)
                 if current['status'] == 'bot' and current['version'] == version:
@@ -203,3 +199,20 @@ class Support:
             with lock:
                 self.pending.discard(sid)
         return self.get(sid)
+
+    def model_answer(self, module, product, thread, content):
+        products = [product] if product else []
+        prompt = module.SYSTEM_PROMPT.replace('该工作台没有在线人工，不得声称已转接、已通知或已保存待办；用户需点击界面“保存待处理”。', '顾客可以点击“转人工”进入人工服务队列。只有系统能变更接待状态，你不可声称自己已完成转接。')
+        prompt += ('\n先直接回答所问内容，通常一至三句。使用纯文本，省略 Markdown 星号、标题和未询问的字段。'
+                   '只发编号时请用商品名和厂家件号向顾客确认。问适配时按零件类别只追问最有用的一项资料，'
+                   '沿用顾客已经给出的信息。目录记录不能代替实车核验。价格或库存未知时简明说明，可建议人工核实。')
+        history, budget = [], 20000
+        for m in reversed(thread['messages'][-24:]):
+            if m['role'] == 'system':
+                continue
+            if len(m['content']) > budget:
+                break
+            history.insert(0, {'role': 'user' if m['role'] == 'customer' else 'assistant', 'content': m['content']})
+            budget -= len(m['content'])
+        answer, _ = self.app.complete([{'role': 'system', 'content': prompt + '\n参考商品资料：' + module.dumps(products)}] + history + [{'role': 'user', 'content': content}])
+        return answer

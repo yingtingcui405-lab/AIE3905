@@ -5,6 +5,26 @@ const G=window.GD,{$,$$,t,esc,loc,title,price,stock,value,specLabel}=G;
 const detail=!!$('#product-detail'),vehicleKeys=['make','model','year','engine'];
 let state=new URLSearchParams(location.search),optionData={},vehicles=null,data=null,current=null,lastError=null,request=0;
 const products=new Map();
+function supportURL(productId){
+ const url=new URL('/support',location.origin);
+ url.port=document.documentElement.dataset.ordersPort||'8092';
+ url.searchParams.set('lang',G.lang);
+ if(productId)url.searchParams.set('product_id',productId);
+ return url.href;
+}
+if(!detail){
+ const link=document.createElement('a');
+ link.className='catalog-support-float';
+ link.target='_blank';
+ link.rel='noopener';
+ function updateSupportLink(){
+  link.href=supportURL();
+  link.textContent=t('onlineSupport');
+ }
+ updateSupportLink();
+ document.body.append(link);
+ window.addEventListener('gd:language',updateSupportLink);
+}
 const M=window.GDCatalogMedia;
 function bindImages(){M.bind(document,id=>products.get(id));}
 const fit=p=>`<span class="fit-badge ${esc(p.fitment?.status||'unknown')}">${p.fitment?.approval_match?ml('油品规范匹配 · 黏度待确认','Допуск совпадает · уточните вязкость'):t(p.fitment?.status||'unknown')}</span>`;
@@ -143,6 +163,7 @@ function renderDetail(){
      <aside class="product-buy-box">
        <p class="catalog-price">${price(p)}</p><p class="business-note">${t('businessNote')}</p>
        ${actions(p)}
+       <a class="detail-support-link" href="${esc(supportURL(p.product_id))}" target="_blank" rel="noopener">${t('askAboutPart')}</a>
        <div class="buy-secondary">${compareButton(p)}<a href="procurement.html?view=rfq">${t('rfq')}</a></div>
        <p class="catalog-hint">${t('noReservation')}</p>
      </aside>
