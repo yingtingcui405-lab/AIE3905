@@ -459,8 +459,14 @@ class OrdersHandler(BaseHTTPRequestHandler):
                 self.serve_file("logistics.html")
             elif path == "/support":
                 params = {key: query[key][0] for key in ("product_id", "lang") if key in query}
+                base = urllib.parse.urlsplit(SUPPORT_BASE_URL)
+                host = self.headers.get("Host", "").partition(":")[0].lower()
+                if base.hostname in {"localhost", "127.0.0.1"} and host in {"localhost", "127.0.0.1"}:
+                    # Keep top-level navigation same-site across the two local ports.
+                    authority = host if base.port is None else f"{host}:{base.port}"
+                    base = base._replace(netloc=authority)
                 self.send_response(302)
-                self.send_header("Location", SUPPORT_BASE_URL + "/customer?" + urllib.parse.urlencode(params))
+                self.send_header("Location", base.geturl() + "/customer?" + urllib.parse.urlencode(params))
                 self.end_headers()
             elif path in {"/products.html", "/product.html", "/logistics.html"}:
                 target = f"{MAIN_SITE_URL}{path}{'?' + parsed.query if parsed.query else ''}"

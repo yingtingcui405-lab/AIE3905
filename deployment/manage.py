@@ -34,8 +34,11 @@ def write(path, value):
 
 def port_free(port):
     with socket.socket() as sock:
+        if os.name == 'posix':
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             sock.bind(('127.0.0.1', port))
+            sock.listen(1)
         except OSError:
             return False
     return True
