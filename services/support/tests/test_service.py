@@ -44,7 +44,7 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.call('/api/support/customer',{},headers={'Origin':'https://evil.invalid'})[0],403)
     def test_slow_model_does_not_block_health_or_human_takeover(self):
         entered,release=threading.Event(),threading.Event()
-        def slow(messages):entered.set();release.wait(5);return ('obsolete answer','test')
+        def slow(messages, **options):entered.set();release.wait(5);return ('obsolete answer','test')
         self.app.complete=slow
         _,raw,_=self.call('/api/support/customer',{})
         created=json.loads(raw);sid=created['thread']['id']

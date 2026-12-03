@@ -1,6 +1,8 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const agent = document.body.dataset.mode === 'agent';
+const t = value => agent ? value : customerText(value);
+const language = () => agent ? 'zh-CN' : customerLanguage;
 const productId = new URLSearchParams(location.search).get('product_id');
 const storageKey = productId === null ? 'parts-customer' : 'parts-customer:'+productId;
 const states = {bot:'机器人接待中',waiting:'等待人工接入',human:'人工接待中',closed:'咨询已结束'};
@@ -14,19 +16,23 @@ async function api(path, body) {
   return data;
 }
 function endpoint(action=''){return (agent?'agent/':'customer/')+sid+(action?'/'+action:'');}
-function error(e){$('error').textContent=e.message||String(e);}
+function error(e){
+  const message=e.message||String(e);
+  $('error').textContent=t(message);
+  if(!agent && language()!=='zh-CN' && (/[㐀-鿿]/.test($('error').textContent)||e instanceof TypeError)) $('error').textContent=t('连接失败，请重试。');
+}
 function showProduct(panel, product){
   panel.replaceChildren();
-  if(product.error){panel.textContent=product.product_id+' · '+product.error;return;}
+  if(product.error){panel.textContent=product.product_id+' · '+t(product.error);return;}
   const name=document.createElement('strong');
-  name.textContent=product.name;
+  name.textContent=product.names?.[language() === 'zh-CN' ? 'zh' : language()] || product.name;
   const number=document.createElement('div');
-  number.textContent='厂家件号 '+(product.manufacturer_part_number||'待核对');
+  number.textContent=t('厂家件号')+' '+(product.manufacturer_part_number||t('待核对'));
   if(product.manufacturer_part_number){
     const copy=document.createElement('button');
-    copy.type='button';copy.textContent='复制件号';
+    copy.type='button';copy.textContent=t('复制件号');
     copy.onclick=async()=>{
-      try{await navigator.clipboard.writeText(product.manufacturer_part_number);copy.textContent='已复制';}
+      try{await navigator.clipboard.writeText(product.manufacturer_part_number);copy.textContent=t('已复制');}
       catch{error(new Error('请选中厂家件号并复制。'));}
     };
     number.append(copy);
@@ -36,7 +42,7 @@ function showProduct(panel, product){
   panel.append(name,number,sku);
   if(product.detail_url){
     const link=document.createElement('a');
-    link.href=product.detail_url;link.target='_blank';link.rel='noopener';link.textContent='商品详情 ↗';
+    link.href=product.detail_url;link.target='_blank';link.rel='noopener';link.textContent=t('商品详情 ↗');
     panel.append(link);
   }
 }
@@ -44,16 +50,16 @@ function renderQuick(thread){
   const panel=$('quick');
   panel.hidden=busy||thread.status!=='bot'||thread.messages.some(m=>m.role==='customer');
   if(panel.hidden)return;
-  const kind=thread.product?'product':'general';
+  const kind=language()+(thread.product?'product':'general');
   if(panel.dataset.kind===kind)return;
   panel.dataset.kind=kind;panel.replaceChildren();
   const prompts=thread.product?['厂家件号是什么？','这件适合我的车吗？','价格和库存能确认吗？']:['我有一个件号'];
   for(const prompt of prompts){
     const button=document.createElement('button');
-    button.type='button';button.textContent=prompt;
+    button.type='button';button.textContent=t(prompt);
     button.onclick=()=>{
-      if(!thread.product){$('content').focus();$('content').placeholder='请输入完整厂家件号、SKU 或 OE 号';return;}
-      $('content').value=prompt;$('compose').requestSubmit();
+      if(!thread.product){$('content').focus();$('content').placeholder=t('请输入完整厂家件号、SKU 或 OE 号');return;}
+      $('content').value=t(prompt);$('compose').requestSubmit();
     };
     panel.append(button);
   }
@@ -85,15 +91,15 @@ function render(thread){
   const product=thread.product;
   const panel=$('product');
   panel.hidden=!product;
-  if(product && panel.dataset.product!==thread.id+product.product_id){
-    panel.dataset.product=thread.id+product.product_id;
+  if(product && panel.dataset.product!==thread.id+product.product_id+language()){
+    panel.dataset.product=thread.id+product.product_id+language();
     showProduct(panel,product);
   }
   if(agent)renderSummary(thread);else renderQuick(thread);
-  $('status').textContent=states[thread.status]+(agent&&thread.reason?' · '+thread.reason:'');
+  $('status').textContent=t(states[thread.status])+(agent&&thread.reason?' · '+thread.reason:'');
   if(agent) $('title').textContent='咨询 #'+sid.slice(0,8);
   const log=$('messages'), old=log.dataset.signature;
-  const signature=sid+':'+thread.messages.map(m=>m.id).join(',');
+  const signature=sid+language()+':'+thread.messages.map(m=>m.id).join(',');
   if(old!==signature){
     const nearBottom=log.scrollHeight-log.scrollTop-log.clientHeight<100;
     log.replaceChildren();
@@ -101,18 +107,20 @@ function render(thread){
       const box=document.createElement('div');box.className='message '+m.role;
       if(m.role!=='system'){
         const label=document.createElement('small');
-        label.textContent=({customer:agent?'顾客':'您',bot:'智能客服',human:'人工客服'})[m.role]+' · '+new Date(m.created_at).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
+        label.textContent=t(({customer:agent?'顾客':'您',bot:'智能客服',human:'人工客服'})[m.role])+' · '+new Date(m.created_at).toLocaleTimeString(language(),{hour:'2-digit',minute:'2-digit'});
         box.append(label);
       }
-      const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=m.content;box.append(bubble);log.append(box);
+      const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=m.role==='system'?t(m.content):m.content;box.append(bubble);if(agent && m.role==='bot') box.append(answerEvidence(m.evidence));log.append(box);
     }
     log.dataset.signature=signature;
     if(nearBottom||!old||!old.startsWith(sid)) log.scrollTop=log.scrollHeight;
   }
   const writable=thread.status!=='closed'&&(!agent||thread.status==='human');
   $('content').disabled=!writable||busy;$('send').disabled=!writable||busy;
-  $('send').textContent=busy?'发送中…':(agent?'发送回复 ↗':'发送消息 ↗');
+  $('send').textContent=t(busy?'发送中…':(agent?'发送回复 ↗':'发送消息 ↗'));
   if(agent){
+    $('openAnswers').disabled = !writable || busy;
+    if (!writable && $('answers').open) $('answers').close();
     $('claim').disabled=thread.status==='closed'||thread.status==='human';
     $('resume').disabled=thread.status==='closed'||thread.status==='bot';
     $('close').disabled=thread.status==='closed';
@@ -152,7 +160,7 @@ $('compose').onsubmit=async event=>{
   const content=$('content').value.trim();if(!content)return;
   if(!pending||pending.content!==content||pending.sid!==sid)pending={content,request_id:crypto.randomUUID(),sid};
   busy=true;$('error').textContent='';render(current);
-  try{render(await api(endpoint('message'),pending));$('content').value='';pending=null;}
+  try{render(await api(endpoint('message'),agent?pending:{...pending,language:language()}));$('content').value='';pending=null;}
   catch(e){error(e);}
   finally{busy=false;render(current);}
 };
@@ -160,13 +168,107 @@ $('content').onkeydown=event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.i
 for(const action of (agent?['claim','resume','close']:['handoff'])){
   $(action).onclick=async()=>{if(!sid)return;try{$('error').textContent='';render(await api(endpoint(action),{}));await refresh();}catch(e){error(e);}};
 }
+function setupAnswerPicker() {
+  const dialog = $('answers'), excerpt = $('excerpt'), draft = $('content');
+  const label = dialog.querySelector('label[for="excerpt"]');
+  let articles = [], generation = 0, target;
+  function updateInsert() {
+    const length = draft.value.length + (draft.value ? 2 : 0) + excerpt.value.trim().length;
+    $('insertAnswer').disabled = !excerpt.value.trim() || length > draft.maxLength;
+    if (!excerpt.hidden) $('answerStatus').textContent = length > draft.maxLength
+      ? '回复超过 4000 字，请缩短引用内容。' : '可编辑引用内容，再加入草稿。';
+  }
+  function results() {
+    excerpt.value = '';
+    excerpt.hidden = label.hidden = true;
+    updateInsert();
+    const matches = matchKnowledge(articles, $('answerQuery').value);
+    $('answerList').replaceChildren();
+    $('answerStatus').textContent = matches.length ? '找到 ' + matches.length + ' 条' :
+      (articles.length ? '没有匹配的条目。' : '知识库暂无条目。');
+    for (const item of matches) {
+      const button = document.createElement('button');
+      button.className = 'thread';
+      button.textContent = item.title;
+      button.onclick = () => {
+        excerpt.hidden = label.hidden = false;
+        excerpt.value = item.content;
+        updateInsert();
+        excerpt.focus();
+      };
+      $('answerList').append(button);
+    }
+  }
+  $('openAnswers').onclick = async () => {
+    if (busy || current?.id !== sid || current.status !== 'human') return;
+    target = sid;
+    const revision = ++generation;
+    articles = [];
+    $('answerQuery').value = '';
+    $('answerQuery').disabled = true;
+    results();
+    $('answerStatus').textContent = '正在加载条目…';
+    dialog.showModal();
+    try {
+      const response = await fetch('/api/knowledge');
+      if (response.status === 401) { location.assign('/login'); return; }
+      if (!response.ok) throw new Error('知识库加载失败，请关闭后重试。');
+      const data = await response.json();
+      if (!dialog.open || revision !== generation) return;
+      articles = data.items;
+      results();
+      $('answerQuery').disabled = false;
+      $('answerQuery').focus();
+    } catch (err) {
+      if (dialog.open && revision === generation) $('answerStatus').textContent = err.message;
+    }
+  };
+  $('answerQuery').oninput = results;
+  excerpt.oninput = updateInsert;
+  $('dismissAnswers').onclick = () => dialog.close();
+  $('insertAnswer').onclick = () => {
+    if (target !== sid || current?.status !== 'human' || draft.disabled) { dialog.close(); return; }
+    updateInsert();
+    if ($('insertAnswer').disabled) return;
+    draft.value += (draft.value ? '\n\n' : '') + excerpt.value.trim();
+    dialog.close();
+    draft.focus();
+    draft.setSelectionRange(draft.value.length, draft.value.length);
+  };
+}
 async function staffApi(path,body){
   const response=await fetch('/api/auth/'+path,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:body===undefined?undefined:JSON.stringify(body)});
   const data=await response.json();if(!response.ok)throw new Error(data.error||'请求失败');return data;
 }
 async function init(){
+  if(!agent){
+    const elements=[...document.querySelectorAll('title,.brand b,header>span,.intro h1,.intro p,.intro .guide b,.chat-head h2,#new,#handoff,label[for="content"],#hint,#send')];
+    const originals=elements.map(node=>node.innerHTML);
+    const strings=elements.map(node=>node.textContent);
+    const placeholder=$('content').placeholder;
+    function applyLanguage(){
+      document.documentElement.lang=language();
+      $('language').value=language();
+      elements.forEach((node,i)=>{
+        if(language()==='zh-CN')node.innerHTML=originals[i];
+        else node.textContent=t(strings[i]);
+      });
+      $('content').placeholder=t(placeholder);
+      $('error').textContent='';
+      if(current)render(current);else $('status').textContent=t('正在连接…');
+    }
+    $('language').onchange=()=>{
+      customerLanguage=$('language').value;
+      localStorage.setItem('parts-language',customerLanguage);
+      const url=new URL(location.href);
+      if(url.searchParams.has('lang')){url.searchParams.set('lang',customerLanguage);history.replaceState(null,'',url);}
+      applyLanguage();
+    };
+    applyLanguage();
+  }
   csrf=(await api('bootstrap')).csrf_token;
   if(agent){
+    setupAnswerPicker();
     $('filter').onchange=renderList;
     const info=await staffApi('bootstrap');
     if(!info.user){location.href='/login';return;}
@@ -183,7 +285,7 @@ async function init(){
   }else{
     $('new').onclick=()=>newChat().catch(error);
     try{const saved=JSON.parse(localStorage.getItem(storageKey));if(saved){token=saved.token;sid=saved.sid;}}catch{}
-    if(sid){try{render(await api(endpoint()));}catch(e){error(e);$('status').textContent='连接失败，可重试或新建咨询';}}
+    if(sid){try{render(await api(endpoint()));}catch(e){error(e);$('status').textContent=t('连接失败，可重试或新建咨询');}}
     else await newChat();
   }
   setInterval(refresh,2000);

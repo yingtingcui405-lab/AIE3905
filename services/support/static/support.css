@@ -10,3 +10,17 @@
 #summary summary{cursor:pointer;font-weight:600}
 #summaryText{max-height:8em;overflow:auto;white-space:pre-line;overflow-wrap:anywhere;line-height:1.6}
 @media(max-width:600px){.chat{height:auto;min-height:75dvh}.chat #messages{min-height:180px;max-height:50dvh}.chat-head{align-items:flex-start}}
+
+#language{width:auto;max-width:11em}body[data-mode="customer"] .chat-head>div:last-child{display:flex;flex-wrap:wrap;gap:6px}
+
+.knowledge-detail textarea{min-height:12rem;border:1px solid #d5dfe6;padding:12px;border-radius:6px}.knowledge-detail #heading{overflow-wrap:anywhere}@media(max-width:850px){.queue.knowledge-detail{max-height:none}}
+
+.compose-tools{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.compose-tools label{margin:0}.compose-tools button{font-size:12px;padding:5px 10px}
+#answers{width:min(92vw,500px);max-width:92vw;max-height:85dvh;overflow:auto}
+#answerList{max-height:24dvh;overflow:auto}#answers textarea{border:1px solid #c8d6df;padding:8px}
+#answers .actions{display:flex;gap:8px;margin-top:14px}
+
+.knowledge-detail input[type="checkbox"]{width:auto}
+
+#preview{margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid #dfe6ea}#preview summary{cursor:pointer}#previewResults{max-height:32vh;overflow:auto}

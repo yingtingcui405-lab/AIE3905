@@ -59,7 +59,7 @@ def product_context(product_id):
             product = json.load(response)['data']
         if not isinstance(product, dict) or product.get('product_id') != product_id or not product.get('sku'):
             raise ValueError('Incomplete catalog response')
-        fields = ('sku', 'name', 'brand', 'manufacturer_part_number', 'inquiry_unit',
+        fields = ('sku', 'name', 'names', 'brand', 'manufacturer_part_number', 'inquiry_unit',
                   'price', 'availability', 'fitment_verification', 'specifications', 'dimensions',
                   'technical_attributes')
         context.update({field: product.get(field) for field in fields})

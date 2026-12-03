@@ -43,6 +43,60 @@ class AuthTests(unittest.TestCase):
         data['cookie']=headers['Set-Cookie'].split(';')[0]
         self.assertIn('HttpOnly',headers['Set-Cookie']);self.assertIn('SameSite=Strict',headers['Set-Cookie'])
         return data
+    def test_preview_uses_customer_retrieval_and_permissions(self):
+        path = '/api/knowledge/preview'
+        question = {'question':'Is this available?'}
+        self.assertEqual(self.call(path, question)[0], 401)
+        self.assertEqual(self.call(path, question, self.agent)[0], 403)
+        self.assertEqual(self.call(path, {'question':' '}, self.admin)[0], 400)
+        paragraph = '库存数量请人工核实。'
+        self.app.save_knowledge({'title':'流程', 'content':'前言'*900+'\n\n'+paragraph, 'model_enabled':True})
+        self.app.save_knowledge({'title':'库存', 'content':'内部记录'})
+        for text in ('Is this available?', 'Есть на складе?', '是否有货？'):
+            result = self.call(path, {'question':text}, self.admin)[1]['items']
+            self.assertEqual(result, [{'title':'流程','excerpt':paragraph}])
+            references = self.app.knowledge_references(text)
+            self.assertEqual(result, json.loads(references[0]['content'].split('\n',1)[1]))
+        self.assertEqual(self.call(path, {'question':'今天天气如何？'}, self.admin)[1]['items'], [])
+
+    def test_erp_sync_tracks_changes_and_keeps_manual_notes(self):
+        from unittest.mock import patch
+        path = '/api/erp-sync'
+        self.assertEqual(self.call(path, {}, self.agent)[0], 403)
+        rows = {'TEST':{'sku':'TEST','name':'第一版','category':'配件','install_notes':'出厂备注'}}
+        with patch('sync_erp_parts.fetch_records', return_value=rows):
+            self.assertEqual(self.call(path,{},self.admin)[1]['created'],1)
+            self.app.import_products({'products':[dict(rows['TEST'],install_notes='人工备注')]})
+            rows['TEST']['name'] = '第二版'
+            result = self.call(path,{},self.admin)[1]
+            self.assertEqual((result['updated'],result['preserved']), (1,1))
+            self.assertEqual(self.call(path,{},self.admin)[1]['unchanged'],1)
+        product = self.call('/api/products/TEST',session=self.agent)[1]
+        self.assertEqual(product['name'],'第二版')
+        self.assertEqual(product['install_notes'],'人工备注')
+        self.assertTrue(product['updated_at'])
+        with patch('sync_erp_parts.fetch_records',side_effect=ConnectionError('offline')):
+            self.assertEqual(self.call(path,{},self.admin)[0],502)
+        runs = self.call(path,session=self.admin)[1]['items']
+        self.assertEqual([r['status'] for r in runs], ['failed','done','done','done'])
+
+    def test_staff_knowledge_workflow(self):
+        path = '/api/knowledge'
+        article = {'title': '查询配件', 'content': '请提供 SKU 或 OE 编号。'}
+        self.assertEqual(self.call(path)[0], 401)
+        self.assertIn('条目详情', self.call('/knowledge', session=self.agent)[1])
+        self.assertEqual(self.call(path, article, self.agent)[0], 403)
+        status, saved, _ = self.call(path, article, self.admin)
+        self.assertEqual(status, 200)
+        self.assertEqual(self.call(path+'?q=sku', session=self.agent)[1]['items'], [saved])
+        edit_path = path+'/'+saved['id']
+        revised = dict(article, content='请提供 OE 编号。', version=saved['version'])
+        self.assertEqual(self.call(edit_path, revised, self.agent)[0], 403)
+        self.assertEqual(self.call(edit_path, revised, self.admin)[0], 200)
+        self.assertEqual(self.call(edit_path, revised, self.admin)[0], 409)
+        self.assertEqual(self.call(path+'?q=sku', session=self.agent)[1]['items'], [])
+        self.assertEqual(self.call(path, session=self.agent)[1]['items'][0]['content'], revised['content'])
+
     def test_management_permission_matrix(self):
         sid=self.app.list_sessions()[0]['id']
         reads=['/api/bootstrap','/api/settings','/api/sessions','/api/sessions/'+sid,'/api/sessions/'+sid+'/export','/api/issues','/api/import-template','/api/auth/users']

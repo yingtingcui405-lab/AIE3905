@@ -48,6 +48,22 @@ class Routes:
             if path=='/api/support/bootstrap' and not write:
                 return self.send(200,{'csrf_token':user['csrf'] if user else self.app.csrf_token})
             return self.send(200,self.app.support.route(path,write,body,self.headers))
+        if path == '/api/erp-sync':
+            self.app.auth.require(self.headers, ('admin',))
+            from sync_erp_parts import history, synchronize
+            if write:
+                return self.send(200, synchronize(self.app.db_path))
+            with self.app.db() as db:
+                return self.send(200, {'items': history(db)})
+        if path == '/api/knowledge/preview' and write:
+            self.app.auth.require(self.headers, ('admin',))
+            return self.send(200, self.app.preview_knowledge(body.get('question')))
+        if path == '/api/knowledge' or re.fullmatch(r'/api/knowledge/[a-f0-9]{32}', path):
+            self.app.auth.require(self.headers, ('admin',) if write else ('admin', 'agent'))
+            if write:
+                return self.send(200, self.app.save_knowledge(body, path.removeprefix('/api/knowledge').strip('/') or None))
+            if path == '/api/knowledge':
+                return self.send(200, self.app.knowledge(query.get('q', [''])[0].strip()))
         # Deny by default: every legacy API is administrative, except product reads.
         if path.startswith('/api/'):
             roles=('admin','agent') if not write and (path=='/api/products' or path.startswith('/api/products/')) else ('admin',)
@@ -58,7 +74,9 @@ class Routes:
                 return self.send(200,result)
             if path=='/api/settings': return self.send(200,self.app.settings())
             if path=='/api/products': return self.send(200,self.app.products(query.get('q',[''])[0],query.get('category',[''])[0],query.get('page',['1'])[0]))
-            if path.startswith('/api/products/'): return self.send(200,self.app.product(path[len('/api/products/'):]))
+            if path.startswith('/api/products/'):
+                sku = path[len('/api/products/'):]
+                return self.send(200,self.app.product(sku,include_timestamp=True))
             if path=='/api/sessions': return self.send(200,{'items':self.app.list_sessions()})
             if path=='/api/issues': return self.send(200,self.app.issues())
             if path=='/api/import-template':
@@ -68,10 +86,10 @@ class Routes:
             if match:
                 if match[2]: return self.send(200,self.app.export(match[1]),'text/markdown; charset=utf-8','conversation-'+match[1]+'.md')
                 return self.send(200,self.app.session(match[1]))
-            allowed={'/':'index.html','/index.html':'index.html','/app.js':'app.js','/styles.css':'styles.css','/favicon.svg':'favicon.svg','/customer':'customer.html','/agent':'agent.html','/support.js':'support.js','/support.css':'support.css','/login':'login.html','/accounts':'accounts.html','/auth.js':'auth.js'}
+            allowed={'/customer-language.js':'customer-language.js','/knowledge':'knowledge.html','/knowledge.js':'knowledge.js','/':'index.html','/index.html':'index.html','/app.js':'app.js','/styles.css':'styles.css','/favicon.svg':'favicon.svg','/customer':'customer.html','/agent':'agent.html','/support.js':'support.js','/support.css':'support.css','/login':'login.html','/accounts':'accounts.html','/auth.js':'auth.js'}
             if path in allowed:
                 f=ROOT/'static'/allowed[path]
-                if path in ('/','/index.html','/agent','/accounts'):
+                if path in ('/','/index.html','/agent','/accounts','/knowledge'):
                     if not user:f=ROOT/'static'/'login.html'
                     elif path in ('/','/index.html','/accounts') and user['role']!='admin':
                         raise AppError('此页面仅管理员可访问，请前往 /agent 接待顾客。',403,'forbidden')
