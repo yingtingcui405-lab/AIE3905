@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>客服知识库 · 汽配智询</title>
+  <link rel="stylesheet" href="/support.css"><script src="/knowledge.js" defer></script>
+</head><body>
+<header><a class="brand" href="/knowledge">汽<span>+</span> <b>客服知识库</b></a>
+  <nav><a id="admin" href="/" hidden>管理工作台</a><a href="/agent">人工接待台</a></nav></header>
+<main class="agent-layout">
+  <aside class="queue">
+    <form id="search"><label for="query">搜索标题或正文</label><input id="query" type="search" placeholder="多个关键词用空格分隔">
+      <p><button>搜索</button> <button id="create" type="button" hidden>新建条目</button></p></form>
+    <p id="notice" role="status"></p><div id="results"></div>
+  </aside>
+  <section class="queue knowledge-detail">
+    <details id="preview" hidden><summary>测试机器人检索</summary>
+      <form id="previewForm"><label for="question">模拟顾客提问</label><input id="question" maxlength="4000" required>
+      <p><button id="runPreview">查看匹配片段</button></p></form>
+      <p id="previewStatus" role="status"></p><div id="previewResults"></div></details>
+    <div id="reader"><h2 id="heading">条目详情</h2><p id="article" class="bubble">从列表选择条目查看正文。</p>
+      <p id="modelStatus" hidden></p><button id="copy" hidden>复制正文</button> <button id="edit" hidden>编辑条目</button></div>
+    <form id="editor" hidden><h2 id="editorHeading"></h2>
+      <label for="title">标题</label><input id="title" maxlength="120" required>
+      <label for="content">正文</label><textarea id="content" maxlength="8000" required></textarea>
+      <label><input type="checkbox" id="modelEnabled"> 允许 DeepSeek 引用此条目回答顾客和员工的问题</label>
+      <p><button class="primary" id="save">保存</button> <button type="button" id="cancel">取消</button></p>
+    </form>
+  </section>
+</main></body></html>

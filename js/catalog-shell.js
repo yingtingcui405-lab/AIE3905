@@ -18,8 +18,13 @@ function render(){
  document.querySelector('#store-language').addEventListener('change',e=>{language=e.target.value;try{localStorage.setItem('yx-language',language)}catch{}render();document.querySelectorAll('dialog[open]').forEach(d=>d.close());window.dispatchEvent(new CustomEvent('yx:language',{detail:{language}}));counts();});
  counts();
 }
-function counts(){const el=document.querySelector('[data-inquiry-count]');if(el&&window.GD)el.textContent=window.GD.items('rfq').length;}
+function counts(){
+ if(!window.GD)return;
+ const cart=document.querySelector('[data-cart-count]');
+ if(cart)cart.textContent=window.GD.items('cart').length;
+}
 window.addEventListener('gd:lists',counts);window.addEventListener('gd:language',counts);window.addEventListener('gd:source',counts);
+document.addEventListener('DOMContentLoaded',counts,{once:true});
 window.addEventListener('keydown',e=>{if(e.key==='Escape'){const button=document.querySelector('.menu-toggle');if(button?.getAttribute('aria-expanded')==='true')button.click();}});
 window.addEventListener('resize',()=>{const button=document.querySelector('.menu-toggle');if(innerWidth>800&&button?.getAttribute('aria-expanded')==='true')button.click();});
 render();

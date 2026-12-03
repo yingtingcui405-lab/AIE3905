@@ -2,7 +2,7 @@
 
 这个项目把公司介绍、真实商品目录、独立图库、顾客询价、岗位审核和人工客服接到同一个本机网站。**统一入口是 `http://localhost:8091/`**。顾客不再分别打开 8092、8765；这两个端口仅供内部服务运行。
 
-商品交付基线为 **5,350 个唯一 SKU**，沿用已有 SKU、网页 `product_id`、来源档案及图库。当前数量以实际 Catalog API 读回为准。企业尚未提供真实售价、采购成本、库存和供货能力，未知值继续保持未知；提交询价不代表成交、支付、库存锁定或实际发货。
+**团队模块接入边界：ERP、商品数据、图库、Catalog API、公司主页及其动画由崔映庭负责维护，不要重新搭建、替换或修改。** 顾客账户、询价、物流与客服前端统一从 8091 主站进入；订单 API 和客服 API 仍由本机独立服务提供，并由主站按白名单同源代理。演示商品、价格和库存不得覆盖本仓库主档。
 
 **协作边界：ERP、商品主档、PIM、独立图库、Catalog API、公司主页与动画由崔映庭维护。其他成员在自己的模块内继续开发，通过现有接口接入，不替换核心系统、不恢复演示商品。**
 
@@ -60,7 +60,26 @@ python3 -m venv .venv
 
 安装器创建本机 ERPNext 站点，导入现行商品身份，并启动网站、Catalog、订单和客服。不会复制原作者管理员口令。首次下载镜像、初始化站点和导入商品需要等待；再次执行会复用本次部署，不重新清空数据库。
 
-### 已有正确 ERP：只读接入，不重新导入
+完成环境准备后，可双击根目录的 `启动独立站.bat`（Windows/WSL2）或 `启动独立站.command`（macOS）。启动器会确保网站、Catalog、订单与客服后端运行，并打开统一顾客入口 `http://localhost:8091/customer`。首次启动时会在本机终端为尚未配置的岗位账号设置密码；默认用户名为 `xj`（询价）、`cg`（采购）、`wl`（物流）、`zg`（主管），新账号可改成 2–3 位英文、数字或 `._-` 用户名。密码只在本机输入，至少 12 位；已有岗位账号不会被覆盖。
+
+| 入口 | 默认地址 / 打开方法 | 用途 |
+|---|---|---|
+| 公司介绍 | http://localhost:8091/index.html | 公司资料、三维与连续背景动画 |
+| 商品列表 | http://localhost:8091/products.html | 件号/OE 搜索、分类、车型筛选 |
+| 商品详情 | 从列表点“详情” | 稳定链接为 `product.html?id=<product_id>` |
+| 综合物流页 | http://localhost:8091/logistics.html | 公司仓储介绍、仓点查询、路线演示与个人物流入口 |
+| 个人主页 / 账户与采购申请 | http://localhost:8091/customer | 收藏、地址、采购申请和物流状态 |
+| 提交采购需求 | 从商品目录打开购物车 | 把购物车导入个人主页并提交给员工工作台，无需先单独询价 |
+| 商品咨询 | 从门户商品卡打开 | 同源 `/support` 客服入口 |
+| ERPNext | http://localhost:8082 | 查看商品身份；不是前端开发入口 |
+| PIM 管理 | `.venv/bin/python deployment/manage.py pim` | 打开本机媒体后台 |
+| API 定义 | http://localhost:8091/api/catalog/openapi.json | 现有接口与参数 |
+
+在商品目录中点击收藏或加入购物车时，会先要求登录/注册。购物车提交后通过订单服务 `/api/rfqs` 生成员工可见的采购申请；价格、库存、适配与运输由员工确认，不要求顾客先提交第二次询价，也不表示付款或库存预留。员工从公司网站页脚“业务合作”进入 `/customer/staff`，不从个人主页登录。四种岗位使用同一员工工作台地址，但账号岗位决定可见和可执行的询价、采购、物流或主管操作；权限由服务端校验，不靠用户名判断。旧路径 `/customer/logistics` 会跳转到综合物流页。8092（订单 API）与 8765（客服 API）是本机后端端口，不作为顾客入口。
+
+ERP 用户名 `Administrator`；**本机新密码**在 `deployment/state/private.json` 的 `admin_password`。此文件不能上传、发给组员或写入网页。PIM 用命令打开，不转发带管理凭据的地址。
+
+若端口被占用，在首次安装时指定新端口：
 
 ```sh
 .venv/bin/python deployment/manage.py attach --existing-config /原项目/real_parts/config/catalog.json
@@ -108,28 +127,35 @@ python3 -m venv .venv
 
 ```mermaid
 flowchart TD
-  E[ERPNext 商品身份/单位/发布状态] --> R[RealERPAdapter 只读核对]
-  M[专业主档 master.sqlite] --> R
-  R --> C[Catalog 运行快照 + PIM]
-  G[独立实拍图库/参考与技术资料] --> S[CatalogService]
-  C --> S
-  S --> W[统一网站 8091 / 商品目录与详情]
-  W --> Q[询价清单 → 顾客账户提交]
-  Q --> O[订单服务 / 岗位审核 / 人工物流状态]
-  W --> H[商品咨询 → 客服服务 → 人工接待]
-  K[DeepSeek Key 配好后] -.-> H
-  O --> D[独立订单运行库]
-  H --> T[独立客服运行库]
+  A[厂家原件与已审核商品] --> B[maintenance 准入与受控增量发布]
+  B --> E[ERPNext 身份 / 单位 / 发布状态 / 网页 ID / 版本哈希]
+  B --> M[products.json 与 master.sqlite 专业主档]
+  E --> R[RealERPAdapter 核对身份和版本]
+  M --> R
+  R --> C[Catalog 运行快照]
+  C --> P[PIM 商品与媒体补充]
+  G[独立图库 实拍 / 精确与参考映射 / 使用依据] --> S[CatalogService 组合输出]
+  P --> S
+  S --> API[Catalog API 8091]
+  API --> W[列表 / 详情 / 搜索 / 询价前端]
+  W --> Q[本地询价会话与记录 commerce.sqlite]
+  H[公司主页与物流 HTML / CSS / JS / 静态资源] --> WEB[同一 8091 网站服务]
+  W --> WEB
+  WEB --> O[统一顾客页面 /customer]
+  WEB -->|同源白名单代理| ORD[订单 API 8092]
+  WEB -->|/support 与顾客 API 代理| SUP[客服 API 8765]
+  O --> ORD
 ```
 
 对外只有一个网站；内部仍是职责清晰的多个服务。网关 `deployment/gateway.py` 按路径把请求转给 Catalog、订单或客服，保持各后端的会话、权限与请求验证。它不是第二套商品库。
 
-- ERPNext 保存已核验身份、完整件号、询价单位、发布状态、网页 ID 与版本哈希。
-- 专业主档保存规格、OE、车型应用、来源、生命周期和数量口径。`products.json` 是维护输入，运行适配器读 `master.sqlite`；网页不直读这些文件。
-- Adapter 对照 ERP 与主档，身份/版本不一致就报错，不用旧演示数据兜底。
-- Catalog 组合专业主档、PIM、独立图库。照片不依赖 ERP Image，也不由前端按名字猜图。
-- 订单和客服只读当前 Catalog，不修改 ERP、商品规格或图库。历史浏览器询价库 `commerce.sqlite` 不等于顾客账户订单库。
-- 新的顾客询价通过 `/api/orders/*` 进入岗位工作台；旧 commerce 的预检、批量件号匹配与历史读取保留，不把旧历史伪装成已关联账户的新记录。
+1. **ERPNext** 保存身份、完整品牌件号、单位、发布状态、网页 ID 和版本哈希。适配器通过只读 REST 凭据读取。
+2. **专业主档** `master.sqlite` 保存规格、OE 关系、车型应用、来源和结构化商品对象。`products.json` 是维护、导入和版本核对输入；网页不直接读取这个 JSON。
+3. **RealERPAdapter** 按 SKU 关联 ERP 与专业主档，核对品牌、件号、网页 ID 和版本等；不一致时报错，不能关闭校验来“让页面先显示”。
+4. **Catalog 快照与 PIM** 提供搜索集合和已有媒体补充。运行数据库在各电脑 `deployment/state/` 生成，不用原作者的旧缓存代替 ERP。
+5. **独立图库** 根据品牌、完整件号、版本和审核映射配图；参考图保留标识与差异，技术图单独处理。不依赖 ERP Image 字段，也不由前端按文件名猜图。
+6. **Catalog API 与网站** 由 8091 服务提供。统一顾客页面也从此入口访问；订单 API（8092）和客服 API（8765）由 8091 的白名单同源代理转发。浏览器不直接连接这些后端端口、ERP 管理接口、MariaDB 或 SQLite。
+7. **询价流程** 主站旧询价会话使用 `commerce.sqlite`，账户询价记录由订单服务单独保存；目录 RFQ 清单可导入账户询价。系统不会往 ERP 建真实销售订单、发票或发货单，也无真实支付、库存扣减或锁定。
 
 更详细的对象关系、未知值及身份边界见 [系统架构](docs/系统架构.md)。
 
@@ -149,24 +175,59 @@ flowchart TD
 
 | 路径 | 用途 | 谁维护 |
 |---|---|---|
-| `index.html`、公司 CSS/JS、`assets/company/` | 公司内容、视觉与连续动画 | 核心负责人；不被模块重写 |
-| `products.html`、`product.html`、`js/catalog*.js` | 正式目录、详情、图片、三语 | 核心负责人 |
-| `procurement.html`、`js/procurement.js` | 原选品清单、预检和账户询价交接 | 跨模块变更统一审查 |
-| `js/site-shell.js`、`js/catalog-shell.js` | 原品牌导航、页脚、语言 | 核心负责人 |
-| `js/unified-shell.js`、`css/unified-shell.css`、`staff.html` | 公共服务入口、顾客状态和员工分流 | 集成层 |
-| `autoparts_erp_project/catalog/` | Catalog、PIM、原 commerce | 核心负责人，其他模块只调接口 |
-| `real_parts/data/`、`tools/`、`gallery/`、来源原件 | 正式商品、适配器、照片与证据 | 不手工换库或恢复模拟数据 |
-| `assets/modules/orders/`、`services/orders/` | 顾客账户、地址、询价、岗位审核、物流辅助 | 孟知雨模块 |
-| `services/support/` | 咨询、AI 接口、人工接待、客服权限 | 江安伦模块 |
-| `deployment/gateway.py`、`manage.py` | 同源路由、统一启动和运行状态 | 集成层 |
-| `maintenance/` | 商品准入、发布、事务回滚 | 商品负责人 |
-| `deployment/state/` | 本机配置、密钥、数据库、日志 | 运行生成，严禁提交 |
+| `index.html`、公司相关 CSS/JS、`assets/company/` | 公司资料、视觉和动画 | **保持不动** |
+| `products.html`、`product.html`、`procurement.html`、`logistics.html` | 目录、详情、询价与物流入口 | 保留功能；新增入口由负责人统一合入 |
+| `js/catalog*.js`、`js/procurement.js` 及对应 CSS | 目录、图片、语言、询价交互 | 不重写，通过现有接口使用 |
+| `js/site-shell.js`、`js/catalog-shell.js` | 导航、页脚、语言与移动导航 | 统一入口已合入；后续变更由负责人协调 |
+| `autoparts_erp_project/catalog/` | Catalog、PIM、commerce API 与网站服务 | 不改商品业务逻辑；统一入口代理路由属于已加入的接入层 |
+| `real_parts/tools/`、`config/` | ERP/图库适配、服务配置 | **两位同学不要修改** |
+| `real_parts/data/`、`gallery/`、来源原件 | 正式主档、照片、映射与证据 | **不替换、不手工改库、不恢复演示数据** |
+| `real_parts/runtime/pim/` | 去掉会话的 PIM 种子 | 初始化输入，不是管理员状态 |
+| `deployment/` | 部署、数据下载、启动脚本 | 按说明使用，不修改架构 |
+| `maintenance/` | 准入、更新、回滚、图库发布 | 商品负责人维护，不是网页接入入口 |
+| `assets/modules/orders/` | 顾客账户、商品收藏/询价、地址簿、岗位审核、仓点地图和物流演示 | 页面通过 8091 的 `/customer*` 路径访问；API 由 8092 后端提供 |
+| `services/support/static/` | 顾客咨询与人工接待页面 | 顾客页通过 8091 的 `/support` 同源代理访问；坐席后台仍独立 |
+| `services/orders/` | 独立账户与询价审核 API | 与原 ERP/API 分开；运行及限制见目录 README |
+| `services/support/` | 商品咨询与人工接待服务 | 与订单、ERP/API 分开；提供独立启动说明 |
+| `docs/`、`.github/` | 文件说明、协作规则、提交检查 | 随实际接入更新 |
+| `deployment/state/` | 本机配置、密钥、数据库、日志和恢复记录 | 自动生成，**严禁上传**，已被 Git 忽略 |
 
 两个成员继续在各自模块目录改动，使用 Pull Request 交付；新增公共路由请改网关的明确映射，不放开任意反向代理、不让浏览器跨端口请求。不要复制 API Key 到前端，也不要通过共享 PIM 或 ERP 管理员口令实现“统一登录”。
 
 ## 8. 只读商品接口与身份约定
 
-| 请求 | 功能 |
+顾客账户、目录询价整合、物流页面和商品客服入口均通过 8091 主站访问；订单 API 在 8092，客服 API 在 8765。启动器会启动这些本机服务。账户与主站 commerce 会话不是同一个登录或数据系统；客服坐席的管理后台仍是独立入口。登录、配置和开发步骤见[客服运行说明](services/support/README.md)。
+
+| 成员 | 文档中的工作 | 在本项目的接入重点 |
+|---|---|---|
+| 崔映庭 | 公司网站、ERP 环境与真实商品资料、API、上架、独立图库 | 维护基础系统，处理公共导航与核心接口变更 |
+| 孟知雨 | 三语询价、地址簿、顾客账户、岗位审核和物流信息 | 订单服务已迁入地图查询和物流演示；人工物流状态，无自动承运商同步；只读现有商品 |
+| 江安伦 | 客服对话、DeepSeek、转人工、人工接待与消息同步 | 新增客服入口、用户/坐席界面；模型 Key 和对话服务放独立后端 |
+
+### 可直接做的事
+
+1. 订单页面放 `assets/modules/orders/`，API 服务放 `services/orders/`；个人主页为 `http://localhost:8091/customer`，员工工作台为 `/customer/staff`，综合物流页为 `/logistics.html`。
+2. 8091 按白名单同源代理将账户/询价 API 请求转发至 8092；客服顾客页为 `/support`，其顾客 API 请求转发至 8765。8092/8765 是内部后端端口，不是顾客入口。
+3. 订单服务端只读调用主站 Catalog；浏览器不得直接 fetch 8092、8765 或任何其他 localhost 端口。
+4. 询价使用现有 `product_id`，服务端重查 SKU、厂家件号和单位；不接受客户端价格或库存，不自行制造金额、库存和适配保证。
+5. 提供完整中/俄/英界面。语言键是 `localStorage.yx-language`，值 `zh` / `ru` / `en`；现有 `yx:language` 事件通过 `detail.language` 通知变化。手机窄屏也要验收。
+6. 后续改动需说明入口、启动方式、实际截图及后端依赖；不要更改公司主页动画、真实 ERP 商品数据或商品 API 业务逻辑。
+
+### 不能假设的事
+
+- 新建根 `orders.html` 或 `customer.html` 不会自动可用。主站通过明确的 `/customer` 路由提供账户页面，仍只放行既有静态资源类型。
+- 当前 CSP 限定同源脚本与请求；订单服务对地理编码/路线采用服务端代理，并仅允许 Esri 瓦片来源。不要在 8091 页面直接请求另一个端口、在线模型或任意地图服务，也不能关 CSP/CORS 或暴露 ERP Key 解决。
+- 目录询价草稿可迁移到账户询价；主站 commerce 会话与订单账户仍是不同记录，登录不互通。统一入口不等于统一账号系统。
+- 订单服务有自己的账户、审核和物流 API，服务端用户/角色权限校验不因同源代理而被简化；不复用主站或 PIM 管理员身份。
+- DeepSeek Key、手机号/地址、聊天内容不进 GitHub。顾客登录和 PIM 管理员是不同身份，不复用管理员口令。
+
+详见 [团队整合指南](docs/团队整合指南.md)。`.github/CODEOWNERS` 用于提示核心代码审阅；没有设置分支规则时，它不是自动权限隔离。
+
+## 7. 已有可读接口
+
+`page_size` 最大 **60**；不要一次抓全库，通过响应中的分页信息继续读取。
+
+| 请求 | 用途 |
 |---|---|
 | `GET /api/catalog/products?page=1&page_size=24` | 分页列表（每页最多 60） |
 | `GET /api/catalog/search?q=HU%20816%20x` | 件号、SKU、确认 OE 检索 |
@@ -190,14 +251,14 @@ node tools/verify.mjs
 
 | 问题 | 处理 |
 |---|---|
-| 缺数据或照片 | 下载 Release 数据并执行 `fetch_data.py --check` |
-| 页面能开但商品失败 | 查看 state 日志与 ERP；不要关闭身份/版本校验 |
-| 账户或客服不可用 | 查 `/api/site/health` 和各服务日志，用统一启动器恢复 |
-| 地址还指向 8092/8765 | 更新到本版代码，统一从 8091 的 `/account`、`/support` 进入 |
-| AI 没有真实回复 | 检查服务端 Key；未配置时使用人工接待，不伪造回答 |
-| 员工打不开工作台 | 核对对应模块账号/角色；顾客登录不授予员工权限 |
-| ERP/PIM identity/version mismatch | 按维护流程核查，不删库、不手改版本骗过验证 |
-| 端口占用 | 不杀未知进程；先识别原服务，再按部署说明处理 |
-| 浏览器切换地址后退出登录 | 固定使用一个主机名，Cookie 不跨 localhost/127.0.0.1 |
+| 缺主档、图片、厂家原件 | 运行 `deployment/fetch_data.py`，再 `--check` |
+| 首页可开，商品接口失败 | 查 `manage.py status` 和本机 `deployment/state/server.log`，确认 ERP 初始化完成 |
+| 端口占用 | 不杀别人的服务；首次安装选其他端口 |
+| ERP/PIM version mismatch | 交负责人按维护工具处理，不关验证、不删库、不随手改 JSON |
+| 新模块 404 | 使用已配置的入口路径；账户/物流为 `/customer*`，客服为 `/support` |
+| 页面 API 请求被拦 | 确认对应后端已运行且 8091 同源代理已配置；不要改为浏览器跨端口请求 |
+| 依赖缺失 | 用本项目 `.venv/bin/python` 安装 deployment/requirements.txt |
+| 没有管理员密码 | 看自己 `deployment/state/private.json`，不索取原作者密钥 |
+| PIM 视频上传校验失败 | 需要上传验证时安装 FFmpeg 的 `ffprobe`；现有播放不依赖它 |
 
 仓库用于协作下载，上传 GitHub 不等于公网发布。本版默认本机运行，ERP、PIM 和员工管理没有因此公开到互联网。

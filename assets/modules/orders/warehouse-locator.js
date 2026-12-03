@@ -248,6 +248,17 @@
     tileRenderTimer = window.setTimeout(renderTiles, 80);
   }
 
+  function hasLoadedTiles() {
+    return [...tileLayer.children].some(tile => tile.dataset.mapLoaded === 'true');
+  }
+
+  function scheduleTileFallback() {
+    window.clearTimeout(tileFallbackTimer);
+    tileFallbackTimer = window.setTimeout(() => {
+      if (mapMode === 'tiles' && !hasLoadedTiles()) activateOfflineMap();
+    }, 10000);
+  }
+
   function renderTiles() {
     if (mapMode !== 'tiles') return;
     const [left, top, width, height] = readViewBox();
@@ -274,16 +285,24 @@
           tile.setAttribute('preserveAspectRatio', 'none');
           tile.addEventListener('load', () => {
             if (mapMode !== 'tiles') return;
+            tile.dataset.mapLoaded = 'true';
             window.clearTimeout(tileFallbackTimer);
             attributionElement.textContent = text('warehouseMapAttribution');
           });
           tile.addEventListener('error', () => {
             if (mapMode !== 'tiles' || !tile.isConnected) return;
-            if (tile.dataset.mapService !== 'World_Imagery') {
+            if (tile.dataset.mapService === 'World_Street_Map') {
               setTileSource(tile, zoom, y, wrappedX, 'World_Imagery');
               return;
             }
-            activateOfflineMap();
+            if (tile.dataset.mapService === 'World_Imagery') {
+              setTileSource(tile, zoom, y, wrappedX, 'OpenStreetMap');
+              scheduleTileFallback();
+              return;
+            }
+            tile.dataset.mapFailed = 'true';
+            tile.removeAttribute('href');
+            scheduleTileFallback();
           });
           const useImagery = zoom >= 19 || (
             zoom >= 14
@@ -309,11 +328,17 @@
       oldestTile.remove();
       tileImages.delete(oldestKey);
     }
+    if (hasLoadedTiles()) window.clearTimeout(tileFallbackTimer);
+    else scheduleTileFallback();
   }
 
   function setTileSource(tile, zoom, y, x, service) {
     tile.dataset.mapService = service;
-    tile.setAttribute('href', `https://server.arcgisonline.com/ArcGIS/rest/services/${service}/MapServer/tile/${zoom}/${y}/${x}`);
+    tile.dataset.mapLoaded = 'false';
+    tile.dataset.mapFailed = 'false';
+    tile.setAttribute('href', service === 'OpenStreetMap'
+      ? `https://tile.openstreetmap.org/${zoom}/${y}/${x}.png`
+      : `https://server.arcgisonline.com/ArcGIS/rest/services/${service}/MapServer/tile/${zoom}/${y}/${x}`);
   }
 
   function tileLongitude(x, zoom) {
@@ -930,7 +955,7 @@
   renderList();
   attributionElement.textContent = text('warehouseMapAttribution');
   renderTiles();
-  tileFallbackTimer = window.setTimeout(activateOfflineMap, 10000);
+  scheduleTileFallback();
   window.addEventListener('resize', renderMarkers, { passive: true });
   window.addEventListener('resize', scheduleTileRender, { passive: true });
 

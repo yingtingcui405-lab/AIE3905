@@ -238,7 +238,9 @@ class Deployment:
                       runtime_directory=str(self.state), erp_credentials_file=str(self.state / 'erp-readonly.json'),
                       erp_container=self.container(), erp_site='gdstar.local',
                       erp_bench_path='/home/frappe/frappe-bench',
-                      catalog_url='http://127.0.0.1:' + str(self.settings['web_port']))
+                      catalog_url='http://127.0.0.1:' + str(self.settings['web_port']),
+                      orders_url='http://127.0.0.1:' + str(self.orders_port()),
+                      support_url='http://127.0.0.1:' + str(self.support_port()))
         write(self.state / 'catalog.json', config)
 
     def install(self, erp_port, web_port):
@@ -276,10 +278,11 @@ class Deployment:
         if not self.settings:
             return False
         try:
-            with urllib.request.urlopen('http://127.0.0.1:' + str(self.catalog_port()) + '/api/catalog/brands', timeout=10) as response:
+            with urllib.request.urlopen('http://127.0.0.1:' + str(self.settings['web_port']) + '/health', timeout=10) as response:
                 body = json.load(response)
-            return body.get('meta', {}).get('source_system') == 'real-manufacturer-research'
-        except Exception:
+            return (body.get('status') == 'ok' and body.get('schema_version') == '1.0'
+                    and body.get('source_system') == 'real-manufacturer-research')
+        except (OSError, ValueError):
             return False
 
     def orders_port(self):
@@ -313,7 +316,9 @@ class Deployment:
 
     def start_orders_api(self):
         port = self.orders_port()
-        environment = self.orders_environment()
+        environment = os.environ.copy()
+        environment['CATALOG_BASE_URL'] = 'http://127.0.0.1:' + str(self.settings['web_port'])
+        environment['MAIN_SITE_URL'] = 'http://localhost:' + str(self.settings['web_port'])
         command = [sys.executable, '-m', 'services.orders.app', 'serve', '--port', str(port)]
         self.start_managed_service('orders', port, command, environment, self.orders_healthy)
 

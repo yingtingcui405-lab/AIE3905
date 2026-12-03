@@ -65,6 +65,7 @@ function renderMessages() {
     meta.append(el('strong', '', m.role === 'assistant' ? 'DeepSeek' : '我的咨询'), el('span', '', dateTime(m.created_at)));
     if (m.role === 'assistant' && m.model) meta.append(el('span', '', m.model));
     body.append(meta, el('p', 'message-content', m.content));
+    if (m.role === 'assistant') body.append(answerEvidence(m.evidence));
     if (m.context_skus?.length) body.append(el('div', 'message-context', '参考配件：' + m.context_skus.join('、')));
     if (m.role === 'user' && m.status === 'failed') {
       const err = el('div', 'message-error'); err.append(el('strong', '', '系统提示 · 本次未生成客服回复'), el('div', '', m.error || 'DeepSeek 调用失败。'));
@@ -96,6 +97,7 @@ function renderProduct() {
   box.append(detailSection('配件识别', [['原厂 OE',(p.oe_numbers || []).join('、')],['配件品牌',p.brand],['分类',p.category],['安装位置',p.position],['规格尺寸',p.specs],['包装数量',p.pack_qty ? p.pack_qty + ' 件 / 包' : null]]));
   box.append(detailSection('适配与依据', [['适配车型',p.vehicle_models],['年款',p.years],['排量 / 发动机',p.engine],['核实依据',p.fitment_source]]));
   const ps = el('div', 'price-stock'); [['资料价格',p.price === null ? '待确认' : '¥ ' + Number(p.price).toFixed(2)],['资料库存',p.stock === null ? '待确认' : p.stock + ' 件']].forEach(([label,value]) => { const div = el('div'); div.append(el('small','',label),el('strong', value === '待确认' ? 'unknown' : '',value)); ps.append(div); }); box.append(ps, el('p','detail-description','以上为本地录入资料，未连接实时库存或报价系统。'));
+  if (p.updated_at) box.append(el('p','detail-description','资料更新于 ' + new Date(p.updated_at).toLocaleString('zh-CN')));
   if (p.description) { const section = el('section','detail-section'); section.append(el('h4','','商品说明'),el('p','detail-description',p.description)); box.append(section); }
   if (p.install_notes) { const section = el('section','detail-section'); section.append(el('h4','','安装注意事项'),el('p','detail-description',p.install_notes)); box.append(section); }
   const clear = el('button','text-btn clear-context','取消当前参考配件'); clear.disabled = state.busy; clear.addEventListener('click', () => selectProduct(null)); box.append(clear);
@@ -142,6 +144,17 @@ async function sendChat(text, retryId) {
     setBusy(false); renderMessages(); scrollBottom(); schedulePendingPoll();
     try { await refreshMeta(); } catch(_) { /* Keep the visible service error; do not replace it with a second toast. */ }
     $('messageInput').focus();
+  }
+}
+async function syncHistory() {
+  const data = await api('/api/erp-sync');
+  const list = $('erpHistory');
+  list.replaceChildren();
+  for (const run of data.items) {
+    const result = run.status === 'done'
+      ? '新增 ' + run.created + '，更新 ' + run.updated + '，未变 ' + run.unchanged + '，保留人工字段的商品 ' + run.preserved
+      : run.status === 'running' ? '同步中' : '失败 · ' + run.error;
+    list.append(el('li','',new Date(run.started).toLocaleString('zh-CN') + ' · ' + result));
   }
 }
 async function openLibrary() { openDialog('libraryDialog'); await loadProducts(); }
@@ -225,6 +238,22 @@ async function saveIssue(event) {
 }
 function bind() {
   $('newChat').addEventListener('click',createSession); $('navChat').addEventListener('click',closeMobile);
+  $('erpPanel').ontoggle = () => {
+    if ($('erpPanel').open) syncHistory().catch(e => { $('erpNotice').textContent = e.message; });
+  };
+  $('erpSync').onclick = async () => {
+    $('erpSync').disabled = true;
+    $('erpNotice').textContent = '正在读取并核对 ERP 目录…';
+    try {
+      await api('/api/erp-sync', {});
+      $('erpNotice').textContent = '同步完成。';
+      await Promise.all([loadProducts(), refreshMeta(), loadSelectedProduct()]);
+    } catch (e) { $('erpNotice').textContent = e.message; }
+    finally {
+      $('erpSync').disabled = false;
+      try { await syncHistory(); } catch (e) { $('erpNotice').textContent = e.message; }
+    }
+  };
   ['openLibrary','chooseContext','changeProduct'].forEach((id)=>$(id).addEventListener('click',openLibrary));
   ['openSettings','connectionSettings'].forEach((id)=>$(id).addEventListener('click',settingsOpen));
   $('openIssues').addEventListener('click',()=>openIssues()); $('saveIssue').addEventListener('click',()=>openIssues(true));

@@ -49,13 +49,10 @@ class RealGallery(DemoGallery):
             self.manifests.append(self.root / 'website-primaries.json')
             self.manifests.append(self.root / 'type-references.json')
         self.revision = None
-        self.watched = {}
-        self.next_check = 0
         self.base = None
         self.result = None
 
     def _read(self, path, kind):
-        self.watched[path] = signature(path)
         try:
             value = json.loads(path.read_bytes())
         except (ValueError, OSError):
@@ -70,7 +67,6 @@ class RealGallery(DemoGallery):
             if not path.is_relative_to((self.root / directory).resolve()):
                 return None
             sig = signature(path)
-            self.watched[path] = sig
             if not sig or not sig[1] or not path.is_file():
                 return None
             if digest is not None and (not isinstance(digest, str) or not re.fullmatch('[a-f0-9]{64}', digest)
@@ -93,7 +89,11 @@ class RealGallery(DemoGallery):
         proof_path = self._file(row['rights_evidence_file'], 'rights')
         if not proof_path:
             return None
+        proof_signature_before = signature(proof_path)
         proof = self._read(proof_path, dict)
+        proof_signature = signature(proof_path)
+        if not proof_signature or proof_signature != proof_signature_before:
+            return None
         permitted = proof.get('website_use') is True and not proof.get('classroom_use_only')
         if (not permitted or proof.get('sha256') != row['sha256']
             or proof.get('actual_brand') != row['actual_brand'] or proof.get('actual_mpn') != row['actual_mpn']
@@ -101,6 +101,9 @@ class RealGallery(DemoGallery):
             return None
         path = self._file(row['file'], 'photos', row['sha256'])
         if not path or path.suffix.lower() not in {'.jpg', '.jpeg', '.png', '.webp'}:
+            return None
+        photo_signature = signature(path)
+        if not photo_signature:
             return None
         # The signed review identifies the original bytes. Also reject wrong containers and animated files.
         from PIL import Image
@@ -111,16 +114,17 @@ class RealGallery(DemoGallery):
                 photo.verify()
         except (OSError, ValueError, Image.DecompressionBombError):
             return None
+        if signature(path) != photo_signature:
+            return None
         url = '/assets/catalog/gallery/' + row['sha256'] + path.suffix.lower()
         return dict(hash=row['sha256'], url=url, thumbnail_url=url, srcset='', kind='image',
                     media_type=row['media_type'], source_type=row['source_type'], source=row['source'],
                     license=row['license'], license_url=row.get('license_url',''), credit=row['credit'],
                     actual_brand=row['actual_brand'], actual_mpn=row['actual_mpn'], actual_version=row['actual_version'],
                     photo_verified=True, verified=True, is_illustration=False,
-                    alt_zh=row['caption'], alt_ru=row['caption_ru']), path
+                    alt_zh=row['caption'], alt_ru=row['caption_ru']), path, photo_signature, proof_path, proof_signature
 
     def _load(self):
-        self.watched = {}
         self.public_files = {}
         self.links = defaultdict(list)
         self.tech = defaultdict(list)
@@ -173,7 +177,7 @@ class RealGallery(DemoGallery):
                     continue
                 if row.get('scope') != scope or row.get('reviewed') is not True or row['sha256'] not in photos:
                     continue
-                photo, file = photos[row['sha256']]
+                photo, file, file_signature, proof_path, proof_signature = photos[row['sha256']]
                 if scope == 'sku':
                     if row.get('actual_version') != photo['actual_version'] or (row['brand'], row['mpn']) != (photo['actual_brand'], photo['actual_mpn']):
                         continue
@@ -183,7 +187,7 @@ class RealGallery(DemoGallery):
                 key = (row['sku'], row['brand'], row['mpn'])
                 self.links[key].append((row['target_version_sha256'], dict(photo, scope=scope, reference_kind=row.get('reference_kind','similar') if scope=='reference' else None, difference_zh=row.get('difference_zh',''),
                                             difference_ru=row.get('difference_ru',''),shared_type_id=row.get('shared_type_id'))))
-                self.public_files[photo['url']] = (file, self.watched[file])
+                self.public_files[photo['url']] = (file, file_signature, proof_path, proof_signature)
         for row in self._read(self.manifests[3], list):
             if not isinstance(row, dict) or row.get('scope') != 'sku' or row.get('media_type') not in TECH_TYPES:
                 continue
@@ -197,10 +201,6 @@ class RealGallery(DemoGallery):
     def _refresh(self):
         revision = tuple(signature(p) for p in self.manifests)
         changed = revision != self.revision
-        now = time.monotonic()
-        if not changed and now >= self.next_check:
-            changed = any(signature(path) != old for path, old in self.watched.items())
-            self.next_check = now + 3
         if changed:
             self._load()
             self.revision = revision
@@ -211,7 +211,7 @@ class RealGallery(DemoGallery):
         with self.lock:
             self._refresh()
             item = self.public_files.get(url)
-            return item[0] if item and signature(item[0]) == item[1] else None
+            return item[0] if item and signature(item[0]) == item[1] and signature(item[2]) == item[3] else None
 
     def _attach(self, original):
         p = dict(original)

@@ -18,7 +18,7 @@ class SupportTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory(prefix='support-test-')
         self.app=App(self.tmp.name, seed=False)
-        self.app.complete=lambda messages: ('请提供具体车型与年款。', 'test')
+        self.app.complete=lambda messages, **options: ('{"status":"answer","reply":"请提供具体车型与年款。"}', 'test')
         self.support=self.app.support
         password=(Path(self.tmp.name)/'initial-admin.txt').read_text(encoding='utf-8').splitlines()[1].split('：',1)[1]
         _,token=self.app.auth.login({'username':'admin','password':password},'test')
@@ -32,6 +32,46 @@ class SupportTests(unittest.TestCase):
         return self.support.route('/api/support/'+('agent/' if admin else 'customer/')+self.sid+('/'+action if action else ''),bool(action),body or {},self.admin if admin else self.guest)
     def message(self, content, admin=False, rid=None):
         return self.call('message',{'content':content,'request_id':rid or uuid.uuid4().hex},admin)
+    def test_language_switch_on_existing_chat(self):
+        for language, question, expected in [
+            ('en', 'What is the manufacturer part number?', 'full SKU'),
+            ('ru', 'Какой артикул производителя?', 'полный SKU'),
+            ('zh-CN', '厂家件号是什么？', '厂家件号'),
+        ]:
+            body = {'content': question, 'language': language, 'request_id': uuid.uuid4().hex}
+            result = self.call('message', body)
+            self.assertEqual(result['id'], self.sid)
+            self.assertIn(expected, result['messages'][-1]['content'])
+            with patch.object(self.app, 'complete', return_value=('{"status":"answer","reply":"ok"}', 'test')) as complete:
+                body.update(content='Compatibility?', request_id=uuid.uuid4().hex)
+                self.call('message', body)
+                prompt = complete.call_args.args[0][0]['content']
+                self.assertIn({'en':'英语','ru':'俄语','zh-CN':'简体中文'}[language]+'回答', prompt)
+        result = self.call('message', {'content':'Позовите оператора', 'language':'ru', 'request_id':uuid.uuid4().hex})
+        self.assertEqual(result['status'], 'waiting')
+
+    def test_scope_dispositions_and_safe_history(self):
+        from support import SCOPE_NOTICES
+        secret_reply = 'discarded model draft'
+        for lang in ('zh-CN', 'en', 'ru'):
+            for status in ('off_topic', 'clarify'):
+                with patch.object(self.app, 'complete', return_value=(json.dumps({'status':status,'reply':secret_reply}), 'test')) as model:
+                    body = {'language':lang,'content':'Test question','request_id':uuid.uuid4().hex}
+                    thread = self.call('message', body)
+                    self.assertEqual(thread['messages'][-1]['content'], SCOPE_NOTICES[status][lang])
+                    self.assertNotIn(secret_reply, str(self.call()))
+                    self.assertNotIn(secret_reply, str(model.call_args))
+                    self.assertEqual(model.call_count, 1)
+                    self.assertTrue(model.call_args.kwargs['json_object'])
+                    self.assertEqual(self.call('message',body), thread)
+                    self.assertEqual(model.call_count, 1)
+
+    def test_malformed_scope_result_hands_off(self):
+        with patch.object(self.app,'complete',return_value=('{"status":"answer","status":"unknown","reply":"discard me"}','test')):
+            result = self.message('想了解价格')
+        self.assertEqual(result['status'], 'waiting')
+        self.assertNotIn('discard me',str(self.call()))
+
     def test_full_lifecycle_and_persistence(self):
         self.assertEqual(self.message('需要刹车片')['messages'][-1]['role'],'bot')
         self.assertEqual(self.call('handoff')['status'],'waiting')
@@ -55,7 +95,7 @@ class SupportTests(unittest.TestCase):
     def test_keyword_and_failure_handoff(self):
         self.assertEqual(self.message('申请退款')['status'],'waiting')
         self.call('resume',admin=True)
-        def fail(messages):raise AppError('upstream failed')
+        def fail(messages, **options):raise AppError('upstream failed')
         self.app.complete=fail
         result=self.message('请核对配件')
         self.assertEqual(result['status'],'waiting')
@@ -130,7 +170,7 @@ class SupportTests(unittest.TestCase):
     def test_takeover_during_inflight_ai(self):
         entered,release=threading.Event(),threading.Event()
         errors=[]
-        def slow(messages):entered.set();release.wait(5);return ('迟到的机器人回答','test')
+        def slow(messages, **options):entered.set();release.wait(5);return ('迟到的机器人回答','test')
         self.app.complete=slow
         def send():
             try:self.message('咨询配件')

@@ -1,6 +1,6 @@
 # GD-STAR 商品咨询与人工接待
 
-该模块已接入统一网站。顾客继续使用网站的真实 Catalog 商品；客服不会另建 ERP 商品主档，也不会修改价格、库存、图库或商品链接。客户无需再次登录即可创建咨询。员工账号与顾客账号、订单员工权限分别管理。
+顾客从统一门户的商品卡点击“咨询这件商品”进入同源 `/support`（默认 `http://localhost:8091/support`），也可独立开发时访问 `http://127.0.0.1:8765/customer` 输入厂家件号、SKU 或 OE 编号。客服后端默认监听 8765，由 8091 主站按白名单代理顾客页面、静态文件和客服 API。人工坐席后台仍从独立员工入口 `http://127.0.0.1:8765/agent` 访问。当前客服界面使用中文。
 
 ## 统一入口和数据通路
 
@@ -41,25 +41,11 @@ CATALOG_BASE_URL=http://127.0.0.1:8093 python services/support/service.py --port
 
 独立服务的旧路径 `/customer`、`/agent`、`/login`、`/accounts` 保留，前端会识别直连路径切换内部 API；统一导航与公司/商品链接需要完整网关才可使用。建议日常联调使用统一启动器。
 
-## 文件职责与整合边界
-
-| 文件/目录 | 职责 |
-|---|---|
-| `service.py` | FastAPI/Uvicorn 生命周期、单进程数据库锁、请求校验、路由注册 |
-| `routes.py` | 响应与静态白名单、员工认证入口、旧管理接口 |
-| `support.py` | 持久化顾客咨询、并发/幂等、人工接管、商品上下文及 AI 调用组织 |
-| `support_locale.py` | 三语系统通知、队列原因、重启恢复和缺密钥说明 |
-| `catalog_client.py` | 完整件号解析、精确查询、只读商品快照、注明范围的模型上下文 |
-| `auth.py` | 员工密码哈希、登录会话、角色权限与账号管理 |
-| `server.py` | 原管理员工作台业务逻辑与 DeepSeek 后端调用；新实例默认不生成 DEMO 商品 |
-| `integrations.py` | 原模块的系统辅助实现 |
-| `static/shared.js` | 中俄英 UI、公共路径转换、系统提示本地化 |
-| `static/customer.html`、`agent.html`、`support.js`、`support.css` | 顾客页面、人工接待及统一 GD-STAR 外观 |
-| `static/login.html`、`accounts.html`、`auth.js` | 独立员工登录与权限管理 |
-| `static/index.html`、`app.js`、`styles.css` | 旧管理员资料工作台；与正式 Catalog 隔离，不作为网站商品来源 |
-| `tests/` | 隔离数据库与接口回归测试，不写入真实业务数据 |
-| `tools/verify_catalog_integration.py` | 对实际 Catalog 的可复跑验证；只创建临时客服数据库 |
-| `API_CONTRACT.md` | 内部接口与网关映射、请求/响应约定 |
+| 环境变量 | 由谁读取 | 用途 |
+|---|---|---|
+| `CATALOG_BASE_URL` | 客服进程 | Catalog 根地址，默认 `http://127.0.0.1:8091` |
+| `DEEPSEEK_API_KEY` | 客服进程 | 在线回复所用的本机密钥；未配置时仍可转人工 |
+将环境变量设置在对应进程的启动环境中。运行数据、初始密码和密钥只保存在本机。商品资料来自只读 Catalog，供货和报价以业务人员确认为准。8091 的 `/support` 是统一顾客入口；8765 是服务端口，不需要顾客直接打开。
 
 语言使用 URL `lang`，其次 `localStorage['yx-language']`。新咨询按语言和商品分别恢复，顾客原话与员工原话不自动改写。商品身份保留原始 MPN、包装/颜色后缀；规范化仅用于比较。中文、俄语、英语界面均保持商品原始件号。
 

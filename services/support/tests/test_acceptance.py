@@ -59,6 +59,38 @@ class AcceptanceTests(unittest.TestCase):
         self.transport = MockTransport()
         self.start_app()
 
+    def test_knowledge_reaches_both_llm_entry_points(self):
+        os.environ['DEEPSEEK_API_KEY'] = TEST_KEY
+        article = {'title':'库存核对', 'content':'公开测试条目', 'model_enabled':True}
+        saved = self.app.save_knowledge(article)
+        self.app.save_knowledge({'title':'库存核对', 'content':'员工私有测试条目'})
+        self.app.save_knowledge({'title':'停车路线', 'content':'不相关测试条目', 'model_enabled':True})
+        query = 'How do I check stock?'
+        self.call('POST','/api/chat', {'session_id':self.sid,'request_id':uuid.uuid4().hex,'content':query})
+        guest = self.app.support.route('/api/support/customer', True, {}, {})
+        self.transport.result = json.dumps({'status':'answer', 'reply':'Уточните артикул.'})
+        path = '/api/support/customer/' + guest['thread']['id'] + '/message'
+        headers = {'Authorization':'Bearer ' + guest['token']}
+        customer = self.app.support.route(path, True, {'content':'Есть в наличии?', 'language':'ru', 'request_id':uuid.uuid4().hex}, headers)
+        self.assertEqual(len(self.transport.calls), 2)
+        self.assertEqual(self.transport.calls[-1][0]['response_format'], {'type':'json_object'})
+        for payload, _ in self.transport.calls:
+            messages = payload['messages']
+            self.assertIn('公开测试条目', messages[-2]['content'])
+            self.assertNotIn('私有测试条目', str(messages))
+            self.assertNotIn('不相关测试条目', str(messages))
+        self.app.save_knowledge(dict(article,version=saved['version'],model_enabled=False),saved['id'])
+        self.assertEqual(self.app.knowledge_references(query), [])
+        self.assertNotIn('evidence', customer['messages'][-1])
+        _, staff = self.call('GET','/api/support/agent/'+guest['thread']['id'])
+        work = self.app.session(self.sid)['messages'][-1]['evidence']
+        for evidence in (work, staff['messages'][-1]['evidence']):
+            self.assertEqual(evidence['articles'][0]['version'],saved['version'])
+            self.assertEqual(evidence['articles'][0]['id'],saved['id'])
+            self.assertEqual(evidence['articles'][0]['excerpt'],'公开测试条目')
+        self.assertEqual(staff['messages'][-1]['evidence']['decision'],'answer')
+
+
     def start_app(self):
         self.app = server.App(Path(self.temp.name), transport=self.transport, seed=False)
         self.http = server.make_server(self.app, port=0)

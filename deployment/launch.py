@@ -21,10 +21,10 @@ def main() -> None:
         check=True,
     )
     settings = json.loads((STATE / "settings.json").read_text(encoding="utf-8"))
-    customer_url = f"http://localhost:{settings['web_port']}/"
-    print(f"\nWebsite: {customer_url}")
-    print(f"Employee workspace: {customer_url}staff")
-    print(f"Customer account: {customer_url}account")
+    customer_url = f"http://localhost:{settings['web_port']}/customer"
+    print(f"\nCustomer portal: {customer_url}")
+    print(f"Employee workspace: http://localhost:{settings['web_port']}/customer/staff")
+    print(f"Company website: http://localhost:{settings['web_port']}/")
     if not args.no_browser and not webbrowser.open(customer_url):
         print("Browser did not open automatically; copy the website URL above.")
 

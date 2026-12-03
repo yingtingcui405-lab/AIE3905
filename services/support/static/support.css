@@ -10,14 +10,17 @@
 #summary summary{cursor:pointer;font-weight:600}
 #summaryText{max-height:8em;overflow:auto;white-space:pre-line;overflow-wrap:anywhere;line-height:1.6}
 @media(max-width:600px){.chat{height:auto;min-height:75dvh}.chat #messages{min-height:180px;max-height:50dvh}.chat-head{align-items:flex-start}}
-/* Shared GD-STAR surface: retain usable staff tools, match the storefront shell. */
-:root{color:#20251f;background:#f0f1ec;font-family:Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
-header{min-height:88px;height:auto;background:#101410;color:#f5f5ef;border-bottom:1px solid #ffffff1c;padding:20px 5vw;gap:24px;flex-wrap:wrap}
-.brand{color:#ff4c25;white-space:nowrap}.brand b{color:#f5f5ef;letter-spacing:-.5px}
-header nav a{color:#c9cfc5}header nav a:hover{color:#fff}.header-actions{display:flex;gap:12px;align-items:center}.header-actions select{width:130px;background:#20261f;color:#fff;border-color:#485044}
-.primary{background:#f44b27;border-color:#f44b27;color:#fff}.primary:hover{background:#d73b19}.customer .bubble{background:#222c22}.intro>small{color:#a5452b}.intro h1{line-height:1.28;font-size:42px;letter-spacing:-1.2px}.intro>p{color:#5c695d}
-.chat{border-color:#dce1d6;box-shadow:0 18px 54px #1d2b1b0a;border-radius:16px}.chat-head{background:#fafbf7}.service-state{margin:0;padding:9px 24px;font-size:12px;background:#fff6ec;color:#8c4b20;border-bottom:1px solid #eee4d5}
-#product{background:#eff3ea;border-color:#71805b}#product a{color:#425635}#status{color:#5d7054}.staff-nav{max-width:1440px;margin:16px auto 0;padding:0 30px;gap:18px;flex-wrap:wrap}.staff-nav a{font-weight:600;color:#526147}.agent-layout{margin-top:16px}.agent-layout .chat{height:calc(100dvh - 205px);min-height:540px}.thread.active{background:#f3f5eb;border-color:#76865b}
-button{transition:background .15s ease,border-color .15s ease}button:hover{border-color:#849476}input:focus,select:focus{outline:2px solid #f8ab76;outline-offset:1px}#content{color:#263124}dialog{width:min(440px,calc(100vw - 30px))}dialog button{margin:8px 8px 0 0}.login p{line-height:1.6}.login h1{line-height:1.25}
-@media(max-width:850px){header{padding:14px 18px;gap:14px}header nav{order:3;width:100%;justify-content:center;gap:24px}.header-actions{margin-left:auto}.customer-layout{margin:18px auto}.chat{height:calc(100dvh - 155px)}.staff-nav{padding:0 15px;gap:10px}.agent-layout .chat{height:75dvh}.service-state{padding:9px 16px}.queue{max-height:320px}}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+#language{width:auto;max-width:11em}body[data-mode="customer"] .chat-head>div:last-child{display:flex;flex-wrap:wrap;gap:6px}
+
+.knowledge-detail textarea{min-height:12rem;border:1px solid #d5dfe6;padding:12px;border-radius:6px}.knowledge-detail #heading{overflow-wrap:anywhere}@media(max-width:850px){.queue.knowledge-detail{max-height:none}}
+
+.compose-tools{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.compose-tools label{margin:0}.compose-tools button{font-size:12px;padding:5px 10px}
+#answers{width:min(92vw,500px);max-width:92vw;max-height:85dvh;overflow:auto}
+#answerList{max-height:24dvh;overflow:auto}#answers textarea{border:1px solid #c8d6df;padding:8px}
+#answers .actions{display:flex;gap:8px;margin-top:14px}
+
+.knowledge-detail input[type="checkbox"]{width:auto}
+
+#preview{margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid #dfe6ea}#preview summary{cursor:pointer}#previewResults{max-height:32vh;overflow:auto}

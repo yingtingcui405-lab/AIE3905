@@ -1,6 +1,6 @@
 # Customer account, inquiries and order handling
 
-The module is part of the unified GD-STAR site. Public browser traffic uses one origin (`http://localhost:8091`); the gateway forwards account operations to the private orders service. ERPNext, PIM and the independent gallery remain unchanged. The orders database stores customer activity and inquiry workflow, not product master records.
+This service provides the customer-account, inquiry-review, logistics-demo, and manual shipment-status APIs. The customer-facing pages are served through the main site at `http://localhost:8091/customer`; the Orders API remains a local backend on port 8092 and is reached through the main site's same-origin proxy. It does not replace the main site, Catalog, commerce API, ERP, or PIM.
 
 ## Public pages and routes
 
@@ -20,6 +20,10 @@ Start the whole project with the root deployment launcher. It starts the gateway
 ```sh
 python -m services.orders.app serve
 ```
+
+Open `http://localhost:8091/customer` for the personal home, `http://localhost:8091/customer/staff` for the employee workspace, and `http://localhost:8091/logistics.html` for the combined company logistics and warehouse/route experience. The service binds to `127.0.0.1` by default. Port 8092 is the backend API, not a separate customer entry point; the legacy `/customer/logistics` and `/logistics` URLs redirect to the unified page.
+
+Optional configuration:
 
 | Environment variable | Default | Purpose |
 |---|---|---|
@@ -57,13 +61,21 @@ The server independently enforces four roles: inquiry coordination, procurement 
 
 ## Media and language
 
-Account product cards read approved photographs directly from the same gallery URLs as the main site. Reference photographs remain labeled beside the image, with the photographed brand/part number and a difference description. Fallbacks are limited to verified photograph records from the API. No generated placeholders or substitute drawings are introduced. Cards, saved parts and new inquiry records use the same product's Chinese, Russian or English name. Catalog paging is server-side; it is not limited to the first page.
+- Russian-phone-format account registration/sign-in, saved addresses, favorites, and recently viewed Catalog products.
+- The storefront basket is imported as a purchase request and submitted to this service; it appears in the shared staff queue without requiring a confirmed price or stock check first.
+- The inquiry role records a price and currency for every line, then sends the verified quotation back to the customer. Customers can move that quotation into the catalogue basket and accept it there to submit an order.
+- Inquiry submission using current Catalog `product_id`, SKU, manufacturer part number and unit; the service revalidates the product server-side and stores no client-supplied price or stock.
+- Four server-enforced staff roles: inquiry coordination and quotation, procurement checks, logistics checks/tracking, and manager review.
+- Customer inquiry history and manually entered shipment events. Staff must confirm an inquiry before recording shipment tracking.
+- Approximate company-network warehouse markers, address lookup, and illustrative route/lead-time demonstrations on `/logistics`.
+- Address coordinates are stored with saved addresses and copied into the inquiry's delivery-address snapshot.
+- Customer and staff sessions use HttpOnly/SameSite cookies, CSRF tokens, Origin checks, PBKDF2 password hashes, and basic per-IP login/registration limits.
 
 ## Boundaries
 
-An inquiry is a request for staff review, not a confirmed sale. Enterprise prices, cost, actual inventory and availability are not invented. Submitting an inquiry does not reserve stock, write ERP sales documents, charge payment, book a carrier or synchronize live carrier tracking. Staff checklist/status changes are manually entered operational records; they do not establish an ERP transaction.
+This remains a local course prototype. Account sessions are distinct from the main website's `/api/commerce` session, even though the pages are accessed through the same 8091 origin. The 8091 server proxies approved API paths to this backend and applies the browser-origin checks; do not make cross-port browser requests. Quoted prices are entered by staff and are not Catalog facts. Submitting an inquiry does not confirm an order; a customer must accept the quotation from the basket. Acceptance records the order but does not reserve inventory, create ERP documents, take payment, book a carrier, or synchronize live tracking.
 
-The map uses Esri tiles, server-side Photon lookup with OpenStreetMap Nominatim fallback, and public OSRM routing. Search terms/coordinates are sent to providers on lookup. Network markers, routes and lead-time demonstrations are approximate and do not establish confirmed warehouse addresses or delivery commitments.
+The map uses Esri tiles in the browser and server-side Photon lookup with OpenStreetMap Nominatim fallback; illustrative driving routes use the public OSRM service. Search terms or coordinates are sent to map providers when online lookup is needed. Warehouse positions and route/lead-time values are approximate demonstrations, not verified addresses or delivery commitments. The customer page's addresses and inquiry/shipment records remain available on this service; there is no shared main-site commerce login or automatic carrier synchronization.
 
 ## Files and checks
 

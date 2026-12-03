@@ -143,14 +143,15 @@ def create_app(app=None, data_dir=None):
         '/api/support/agent':['GET'], '/api/support/agent/{sid}':['GET'],
         '/api/support/agent/{sid}/{action}':['POST'], '/api/bootstrap':['GET'],
         '/api/settings':['GET','POST'], '/api/settings/test':['POST'],
-        '/api/products':['GET'], '/api/products/import':['POST'], '/api/products/{sku}':['GET'],
+        '/api/knowledge':['GET','POST'], '/api/knowledge/preview':['POST'], '/api/knowledge/{article_id}':['POST'],
+        '/api/erp-sync':['GET','POST'], '/api/products':['GET'], '/api/products/import':['POST'], '/api/products/{sku}':['GET'],
         '/api/sessions':['GET','POST'], '/api/sessions/{sid}':['GET'],
         '/api/sessions/{sid}/export':['GET'], '/api/sessions/{sid}/{action}':['POST'],
         '/api/chat':['POST'], '/api/chat/retry':['POST'], '/api/issues':['GET','POST'],
         '/api/issues/{iid}':['POST'], '/api/import-template':['GET']
     }
     for path,methods in paths.items():api.add_api_route(path,endpoint,methods=methods)
-    for path in ('/','/index.html','/customer','/agent','/login','/accounts','/app.js','/styles.css','/favicon.svg','/support.js','/support.css','/auth.js','/shared.js',*('/assets/modules/support/'+name for name in ('support.js','support.css','auth.js','shared.js','app.js','styles.css'))):
+    for path in ('/','/index.html','/customer','/agent','/login','/accounts','/app.js','/styles.css','/favicon.svg','/support.js','/support.css','/auth.js','/knowledge','/knowledge.js','/customer-language.js'):
         api.add_api_route(path,endpoint,methods=['GET'])
     # Unknown paths retain the default-deny administrative boundary.
     api.add_api_route('/{unmatched:path}',endpoint,methods=['GET','POST'])

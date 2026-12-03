@@ -23,6 +23,4 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-set "GDSTAR_WEB_PORT="
-for /f "delims=" %%p in ('powershell.exe -NoProfile -Command "(Get-Content 'deployment\state\settings.json' ^| ConvertFrom-Json).web_port"') do set "GDSTAR_WEB_PORT=%%p"
-if defined GDSTAR_WEB_PORT start "" "http://localhost:%GDSTAR_WEB_PORT%/"
+start "" "http://localhost:8091/customer"
