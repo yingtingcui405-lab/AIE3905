@@ -1,8 +1,8 @@
 'use strict';
-const UI=window.SupportUI, {t,lang}=UI;
+const UI=window.SupportUI, {lang}=UI;
 const $ = id => document.getElementById(id);
 const agent = document.body.dataset.mode === 'agent';
-const t = value => agent ? value : customerText(value);
+const t = value => agent ? UI.t(value) : customerText(value);
 const language = () => agent ? 'zh-CN' : customerLanguage;
 const productId = new URLSearchParams(location.search).get('product_id');
 const storageKey = 'gdstar-support:'+lang+':'+(productId||'general');

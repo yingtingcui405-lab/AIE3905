@@ -151,7 +151,9 @@ def create_app(app=None, data_dir=None):
         '/api/issues/{iid}':['POST'], '/api/import-template':['GET']
     }
     for path,methods in paths.items():api.add_api_route(path,endpoint,methods=methods)
-    for path in ('/','/index.html','/customer','/agent','/login','/accounts','/app.js','/styles.css','/favicon.svg','/support.js','/support.css','/auth.js','/knowledge','/knowledge.js','/customer-language.js'):
+    static_paths=('/','/index.html','/customer','/agent','/login','/accounts','/app.js','/styles.css','/favicon.svg','/support.js','/support.css','/auth.js','/knowledge','/knowledge.js','/customer-language.js','/shared.js',
+        *('/assets/modules/support/'+name for name in ('support.js','support.css','auth.js','shared.js','app.js','styles.css')))
+    for path in static_paths:
         api.add_api_route(path,endpoint,methods=['GET'])
     # Unknown paths retain the default-deny administrative boundary.
     api.add_api_route('/{unmatched:path}',endpoint,methods=['GET','POST'])

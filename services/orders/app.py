@@ -1166,6 +1166,7 @@ class OrdersHandler(BaseHTTPRequestHandler):
         if "status" in payload and payload["status"] not in ORDER_STATUSES:
             raise ValueError("Unknown inquiry status.")
         with connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
             row = connection.execute(
                 "SELECT status,checks_json,staff_note,items_json FROM orders WHERE id=?",
                 (order_id,),

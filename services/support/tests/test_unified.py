@@ -66,20 +66,20 @@ class UnifiedSupportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             app = App(directory)
             captured = []
-            app.complete = lambda messages: (captured.extend(messages) or 'Test only', 'test')
+            app.complete = lambda messages, **kwargs: (captured.extend(messages) or '{"status":"answer","reply":"Test only"}', 'test')
             thread = {'language': 'ru', 'messages': []}
             import server
             app.support.model_answer(server, {'sku': 'A', 'manufacturer_applications': [{'vin_from': 'X'}]*30}, thread, 'Подойдёт?')
             prompt = captured[0]['content']
             self.assertIn('Reply only in Russian', prompt)
-            self.assertIn('not VIN verification', prompt)
+            self.assertIn('目录记录不能代替实车核验', prompt)
             self.assertIn('partial', prompt)
             self.assertNotIn('用清晰、简洁、专业的中文回答', prompt)
 
     def test_authenticated_customer_bootstrap_uses_staff_csrf(self):
         with tempfile.TemporaryDirectory() as directory:
             app = App(directory)
-            password = (Path(directory)/'initial-admin.txt').read_text().splitlines()[1].split('：',1)[1]
+            password = (Path(directory)/'initial-admin.txt').read_text(encoding='utf-8').splitlines()[1].split('：',1)[1]
             _, token = app.auth.login({'username': 'admin', 'password': password}, 'test')
             headers = {'Cookie': 'parts_staff='+token}
             boot = app.support.route('/api/support/bootstrap', False, {}, headers)

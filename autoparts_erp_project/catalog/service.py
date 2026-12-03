@@ -131,9 +131,17 @@ def public_media(m):
     keys=['media_id','hash','role','sort_order','version','kind','mime_type','url','thumbnail_url','srcset','scope','source_type','source','license','verified','alt_zh','alt_ru','updated_at','is_illustration','media_type','credit',*PHOTO_PUBLIC_FIELDS]
     d={k:copy.deepcopy(m.get(k)) for k in keys};d['info']={k:v for k,v in m.get('info',{}).items() if k in {'width','height','pages','duration_seconds'} and type(v) in {int,float}};return d
 
+def public_evidence(source):
+    """Expose catalogue row provenance without arbitrary private/source metadata."""
+    allowed = {'url','provider','record_id','locator','page','sha256','market','version',
+               'accessed_at','verified_at','raw_value','manufacturer_group','raw_cells'}
+    if not isinstance(source,dict): return None
+    return {k:copy.deepcopy(v) for k,v in source.items() if k in allowed and isinstance(v,(str,int,float,list))}
+
+
 def public_product(p,status,detail=False,compact=False):
     keys=['product_id','sku','name','names','brand','manufacturer_part_number','category_id','category_name','condition','uom','package_quantity','status','is_published','can_sell','source_type','updated_at','product_type']
-    result={k:copy.deepcopy(p.get(k)) for k in keys};result['names']={k:p.get('names',{}).get(k) for k in ['zh','ru']}
+    result={k:copy.deepcopy(p.get(k)) for k in keys};result['names']={k:p.get('names',{}).get(k) for k in ['zh','ru','en']}
     if not compact:result['main_image']=public_image(p.get('main_image'))
     result['fitment']=status
     price=p.get('price');result['price']={k:price.get(k) for k in ['amount','currency','price_list','updated_at']} if price else None
@@ -156,6 +164,10 @@ def public_product(p,status,detail=False,compact=False):
         result['images']=[v for x in p.get('images',[]) if (v:=public_image(x))]
         result['oe_references']=[{k:r.get(k) for k in ['oe_number','vehicle_manufacturer','reference_type','source_type','verification_status','restriction_labels','qualifiers','usage_scope']} for r in p.get('oe_references',[])]
         result['fitments']=[{k:r.get(k) for k in ['position','qualifiers','fitment_status','year_from','year_to','production_from','production_to','year_precision','fitment_basis','application_basis','requires_restriction_review','source_type','restriction_labels','selection_evidence','installation_quantity','steering_layout','seat_count','equipment_code_raw','transmission_code','illustration','position_number','installation_assembly','catalogue_quantity_mark','vin_verified']}|{'vehicle':{k:r['vehicle'].get(k) for k in VEHICLE_KEYS+['cylinders','displacement_liters','displacement_cc','power_kw','power_kw_raw','power_hp','production_code','type_code','engine_code','displacement_l','transmission_code','body','body_style','drive','steering','market']}} for r in p.get('fitments',[])]
+        for relation in ('oe_references','fitments'):
+            for public,original in zip(result[relation],p.get(relation,[])):
+                evidence=public_evidence(original.get('source'))
+                if evidence:public['source']=evidence
     if not compact and p.get('gallery_match'):result['gallery_match']=copy.deepcopy(p['gallery_match'])
     if compact:
         for image in p.get('image_fallbacks',[]):

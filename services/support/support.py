@@ -182,9 +182,9 @@ class Support:
                 self.add(db, sid, rid, role, content)
             if admin or thread['status'] != 'bot':
                 return self.get(sid, staff=admin)
-            language = body.get('language', 'zh-CN')
-            if language not in ('en', 'ru', 'zh-CN'):
-                language = 'zh-CN'
+            reply_language = body.get('language', 'zh-CN')
+            if reply_language not in ('en', 'ru', 'zh-CN'):
+                reply_language = 'zh-CN'
             handoff = re.search(r'\b(?:human agent|live agent|talk to (?:a |an )?(?:human|agent)|refund|complaint|оператор\w*|возврат\w*|жалоб\w*)\b', content, re.I)
             if handoff or any(word in content for word in ('人工', '投诉', '退款')):
                 self.change(sid, 'waiting', '触发人工／投诉／退款关键词', '此问题已进入人工服务队列，请等待客服接入。')
@@ -231,12 +231,12 @@ class Support:
                     answer = text('mpn', lang, mpn=mpn) if mpn else text('no_mpn', lang)
                 else:
                     answer = '请从商品详情页点击「咨询这件商品」，或发来完整 SKU，我可以帮您查厂家件号。'
-                if language == 'en':
+                if reply_language == 'en':
                     answer = (f'The manufacturer part number is {mpn}.' if mpn else 'The catalogue does not list a manufacturer part number.') if product else 'Open a product chat or send the full SKU so I can look up its part number.'
-                elif language == 'ru':
+                elif reply_language == 'ru':
                     answer = (f'Артикул производителя: {mpn}.' if mpn else 'В каталоге не указан артикул производителя.') if product else 'Откройте чат из карточки товара или пришлите полный SKU, чтобы я мог найти артикул.'
             else:
-                answer, evidence = self.model_answer(module, product, thread, content, language)
+                answer, evidence = self.model_answer(module, product, thread, content, reply_language)
             with lock:
                 current = self.get(sid)
                 if current['status'] == 'bot' and current['version'] == version:
@@ -254,13 +254,20 @@ class Support:
                 self.pending.discard(sid)
         return self.get(sid, staff=admin)
 
-    def model_answer(self, module, product, thread, content, language='zh-CN'):
-        products = [product] if product else []
+    def model_answer(self, module, product, thread, content, language=None):
+        language = language or thread.get('language', 'zh-CN')
+        if language == 'zh':
+            language = 'zh-CN'
+        if language not in ('en', 'ru', 'zh-CN'):
+            language = 'zh-CN'
+        products = [model_context(product, content)] if product else []
         prompt = module.SYSTEM_PROMPT.replace('该工作台没有在线人工，不得声称已转接、已通知或已保存待办；用户需点击界面“保存待处理”。', '顾客可以点击“转人工”进入人工服务队列。只有系统能变更接待状态，你不可声称自己已完成转接。')
         prompt += ('\n先直接回答所问内容，通常一至三句。使用纯文本，省略 Markdown 星号、标题和未询问的字段。'
                    '只发编号时请用商品名和厂家件号向顾客确认。问适配时按零件类别只追问最有用的一项资料，'
                    '沿用顾客已经给出的信息。目录记录不能代替实车核验。价格或库存未知时简明说明，可建议人工核实。')
-        prompt = prompt.replace('专业的中文回答', '专业的' + {'en':'英语','ru':'俄语','zh-CN':'简体中文'}[language] + '回答')
+        language_instruction = {'en':'Reply only in English (英语回答).', 'ru':'Reply only in Russian (俄语回答).',
+                                'zh-CN':'用清晰、简洁、专业的简体中文回答。'}[language]
+        prompt = re.sub(r'用清晰、简洁、专业的(?:简体)?中文回答。', language_instruction, prompt, count=1)
         history, budget = [], 20000
         for m in reversed(thread['messages'][-24:]):
             if m['role'] == 'system':
