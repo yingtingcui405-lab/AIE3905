@@ -44,6 +44,22 @@ const customerStrings = {
     "Customer support",
     "Служба поддержки"
   ],
+  "公司介绍": [
+    "Company",
+    "Компания"
+  ],
+  "产品": [
+    "Products",
+    "Продукция"
+  ],
+  "物流": [
+    "Logistics",
+    "Доставка"
+  ],
+  "个人主页": [
+    "Personal Home",
+    "Личный кабинет"
+  ],
   "正在连接…": [
     "Connecting…",
     "Подключение…"

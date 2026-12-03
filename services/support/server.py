@@ -123,10 +123,15 @@ class App:
     def key(self): return self.saved_key or os.environ.get('DEEPSEEK_API_KEY','').strip()
     def settings(self):
         return {'configured':bool(self.key()),'model':self.meta('model',MODELS[0]),'key_source':'saved' if self.saved_key else ('environment' if self.key() else 'none'),'endpoint':ENDPOINT,'key_storage_error':self.key_error}
+    @staticmethod
+    def validate_api_key(key):
+        if not isinstance(key,str) or len(key)>512 or (key and (not key.isascii() or any(x.isspace() for x in key))):
+            raise AppError('密钥格式无效，请复制平台提供的完整密钥。')
+        return key
     def save_settings(self,body):
         model=body.get('model',self.meta('model',MODELS[0]));key=body.get('api_key','')
         if model not in MODELS: raise AppError('不支持的模型名称。')
-        if not isinstance(key,str) or len(key)>512 or (key and (not key.isascii() or any(x.isspace() for x in key))): raise AppError('密钥格式无效，请复制平台提供的完整密钥。')
+        key=self.validate_api_key(key)
         with self.guard:
             if body.get('clear_key') is True:
                 self.key_path.unlink(missing_ok=True);self.saved_key,self.key_error='',False
@@ -271,8 +276,8 @@ class App:
             if previous:
                 result=[self.product(sku) for sku in previous['context_skus'][:3]]
         return result[:3]
-    def complete(self,messages, *, json_object=False):
-        key=self.key()
+    def complete(self,messages, *, json_object=False, api_key=None):
+        key=self.key() if api_key is None else self.validate_api_key(api_key)
         if not key: raise AppError('尚未配置 DeepSeek 密钥，请打开“连接设置”配置后重试。未生成客服回复。',400,'key_missing')
         model=self.settings()['model']
         payload={'model':model,'messages':messages,'thinking':{'type':'disabled'},'temperature':0.2,'max_tokens':2048,'stream':False}
@@ -281,7 +286,9 @@ class App:
         try:
             data=self.transport(payload,key);choice=data['choices'][0];text=choice['message']['content']
             if not isinstance(text,str) or not text.strip() or len(text)>100000 or choice.get('finish_reason') not in ('stop',): raise ValueError('incomplete')
-            return self.redact(text.strip()),model
+            answer=text.strip()
+            if api_key: answer=answer.replace(api_key,'[凭据已隐藏]')
+            return self.redact(answer),model
         except AppError: raise
         except urllib.error.HTTPError as e:
             e.close()

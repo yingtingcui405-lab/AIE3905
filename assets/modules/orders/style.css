@@ -38,6 +38,8 @@ textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--orange)
 .topnav { display: flex; align-items: center; gap: clamp(14px, 3vw, 36px); }
 .topnav a, .language-switch button { color: #d0d4cb; font-size: 13px; }
 .topnav a:hover, .language-switch button:hover, .language-switch button.is-active { color: #fff; }
+.topnav a[aria-current="page"] { color: #fff; position: relative; }
+.topnav a[aria-current="page"]::after { content: ""; position: absolute; right: 0; bottom: -12px; left: 0; height: 2px; background: var(--orange); }
 .language-switch { display: flex; align-items: center; gap: 11px; }
 .language-switch button { padding: 9px 2px; border: 0; background: none; }
 

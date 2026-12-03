@@ -38,11 +38,22 @@ class GatewayTests(unittest.TestCase):
         r=c.getresponse(); data=json.loads(r.read()); status=r.status; cookie=r.getheader('Set-Cookie'); c.close()
         return status,data,cookie
     def test_routes(self):
-        for public,index,private in [('/products.html',0,'/products.html'),('/api/catalog/products?q=HU%20816',0,'/api/catalog/products?q=HU%20816'),('/account',1,'/'),('/account/logistics',1,'/logistics'),('/staff/orders',1,'/staff'),('/api/orders/session',1,'/api/session'),('/support',2,'/customer'),('/staff/support',2,'/agent'),('/api/support-auth/bootstrap',2,'/api/auth/bootstrap'),('/api/support-admin/settings',2,'/api/settings'),('/api/support/bootstrap',2,'/api/support/bootstrap'),('/assets/modules/support/shared.js',2,'/shared.js')]:
+        for public,index,private in [('/products.html',0,'/products.html'),('/api/catalog/products?q=HU%20816',0,'/api/catalog/products?q=HU%20816'),('/account',1,'/'),('/account/logistics',1,'/logistics'),('/staff/orders',1,'/staff'),('/api/orders/session',1,'/api/session'),('/support',2,'/customer'),('/staff/support',2,'/agent'),('/staff/support/knowledge',2,'/knowledge'),('/api/support-auth/bootstrap',2,'/api/auth/bootstrap'),('/api/support-admin/settings',2,'/api/settings'),('/api/support-admin/knowledge',2,'/api/knowledge'),('/api/support/bootstrap',2,'/api/support/bootstrap'),('/assets/modules/support/shared.js',2,'/shared.js'),('/assets/modules/support/styles.css',2,'/styles.css'),('/assets/modules/support/support.css',2,'/support.css'),('/assets/modules/support/support.js',2,'/support.js'),('/assets/modules/support/customer-language.js',2,'/customer-language.js'),('/assets/modules/support/app.js',2,'/app.js'),('/assets/modules/support/knowledge.js',2,'/knowledge.js')]:
             with self.subTest(path=public):
                 status,data,_=self.request(public)
                 self.assertEqual(status,200); self.assertEqual(data['path'],private)
                 self.assertEqual(data['host'],f'127.0.0.1:{self.servers[index].server_port}')
+    def test_legacy_support_pages_redirect_to_unified_routes(self):
+        routes=[('/agent','/staff/support'),('/knowledge','/staff/support/knowledge'),
+                ('/login','/staff/support/login'),('/accounts','/staff/support/accounts')]
+        for public,target in routes:
+            with self.subTest(path=public):
+                c=http.client.HTTPConnection('127.0.0.1',self.gateway.server_port,timeout=3)
+                c.request('GET',public+'?lang=zh')
+                response=c.getresponse(); response.read()
+                self.assertEqual(response.status,302)
+                self.assertEqual(response.getheader('Location'),target+'?lang=zh')
+                c.close()
     def test_same_origin_write_preserves_security(self):
         status,data,cookie=self.request('/api/orders/rfqs','POST',{'Origin':f'http://localhost:{self.gateway.server_port}','Cookie':'session=abc','X-CSRF-Token':'proof','X-Forwarded-Host':'evil.invalid'})
         self.assertEqual(status,200); self.assertEqual(data['cookie'],'session=abc'); self.assertEqual(data['csrf'],'proof')

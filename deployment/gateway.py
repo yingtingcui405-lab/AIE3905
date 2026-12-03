@@ -14,13 +14,21 @@ ROOT = Path(__file__).resolve().parents[1]
 HOP_HEADERS = {'connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization',
                'te', 'trailer', 'transfer-encoding', 'upgrade'}
 SUPPORT_ASSETS = {'app.js', 'auth.js', 'support.js', 'support-i18n.js', 'styles.css',
-                  'support.css', 'favicon.svg', 'shared.js'}
+                  'support.css', 'favicon.svg', 'shared.js', 'knowledge.js',
+                  'customer-language.js'}
 PAGE_ROUTES = {
     '/account': ('orders', '/'), '/account/': ('orders', '/'),
     '/account/logistics': ('orders', '/logistics'), '/staff/orders': ('orders', '/staff'),
     '/support': ('support', '/customer'), '/support/': ('support', '/customer'),
     '/staff/support': ('support', '/agent'), '/staff/support/login': ('support', '/login'),
     '/staff/support/accounts': ('support', '/accounts'), '/staff/support/admin': ('support', '/'),
+    '/staff/support/knowledge': ('support', '/knowledge'),
+}
+LEGACY_SUPPORT_ROUTES = {
+    '/agent': '/staff/support',
+    '/knowledge': '/staff/support/knowledge',
+    '/login': '/staff/support/login',
+    '/accounts': '/staff/support/accounts',
 }
 
 
@@ -85,6 +93,15 @@ class Handler(BaseHTTPRequestHandler):
         if (len(self.path) > 8192 or parsed.scheme or parsed.netloc or '\\' in path
                 or '\x00' in path or '..' in Path(path).parts):
             self.error_json(400, 'INVALID_PATH'); return
+        legacy_route = LEGACY_SUPPORT_ROUTES.get(path.rstrip('/'))
+        if legacy_route and not write:
+            location = urllib.parse.urlunsplit(('', '', legacy_route, parsed.query, ''))
+            self.send_response(302)
+            self.send_header('Location', location)
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
         if path == '/api/site/health' and not write:
             self.site_health(); return
         if path in {'/staff', '/staff/'} and not write:

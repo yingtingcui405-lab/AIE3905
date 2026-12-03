@@ -101,7 +101,8 @@ class Routes:
         else:
             if path=='/api/settings': return self.send(200,self.app.save_settings(body))
             if path=='/api/settings/test':
-                self.app.complete([{'role':'system','content':'你是 API 连接测试。只回复：连接成功。'},{'role':'user','content':'请确认连接。'}])
+                api_key=body.get('api_key')
+                self.app.complete([{'role':'system','content':'你是 API 连接测试。只回复：连接成功。'},{'role':'user','content':'请确认连接。'}],api_key=api_key)
                 return self.send(200,{'ok':True,'message':'DeepSeek 官方 API 已成功返回有效回复。'})
             if path=='/api/products/import': return self.send(200,self.app.import_products(body))
             if path=='/api/sessions': return self.send(200,self.app.new_session())

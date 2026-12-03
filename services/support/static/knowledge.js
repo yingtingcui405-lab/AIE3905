@@ -42,8 +42,8 @@ async function request(path, body) {
     method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf},
     body: JSON.stringify(body)
   };
-  const response = await fetch(path, options);
-  if (response.status === 401) location.assign('/login');
+  const response = await fetch(SupportUI.api(path), options);
+  if (response.status === 401) location.assign(SupportUI.url('login'));
   const data = await response.json();
   if (!response.ok) throw Object.assign(new Error(data.error || '请求失败。'), {status: response.status});
   return data;

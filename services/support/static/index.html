@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#142333"><title>汽配智询 · 本地客服工作台</title>
-  <link rel="stylesheet" href="/styles.css"><script src="/knowledge.js" defer></script><script src="/app.js" defer></script>
+  <link rel="stylesheet" href="/assets/modules/support/styles.css"><script src="/assets/modules/support/shared.js" defer></script><script src="/assets/modules/support/knowledge.js" defer></script><script src="/assets/modules/support/app.js" defer></script>
 </head>
 <body>
 <svg class="icon-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -33,11 +33,11 @@
   <aside class="sidebar" id="sidebar">
     <a class="brand" data-route="admin" aria-label="GD-STAR support administration"><span class="brand-mark">★</span><span class="brand-copy"><strong>GD-STAR</strong><small>PARTS DESK</small></span></a>
     <button class="new-chat primary" id="newChat" aria-label="新建咨询"><svg><use href="#i-plus"/></svg><span>新建咨询</span></button>
-    <nav class="main-nav" aria-label="主导航"><a class="nav-item" href="/accounts" aria-label="员工账号管理" title="员工账号管理"><svg aria-hidden="true"><use href="#i-accounts"/></svg><span>员工账号管理</span></a><button id="staffLogout" class="nav-item" aria-label="退出员工登录" title="退出员工登录"><svg aria-hidden="true"><use href="#i-logout"/></svg><span>退出员工登录</span></button>
-      <a class="nav-item" href="/customer" target="_blank" aria-label="顾客咨询页面 ↗" title="顾客咨询页面 ↗"><svg aria-hidden="true"><use href="#i-customer"/></svg><span>顾客咨询页面 ↗</span></a>
-      <a class="nav-item" href="/agent" aria-label="人工客服接待台" title="人工客服接待台"><svg aria-hidden="true"><use href="#i-headset"/></svg><span>人工客服接待台</span></a>
+    <nav class="main-nav" aria-label="主导航"><a class="nav-item" href="/accounts" data-route="accounts" aria-label="员工账号管理" title="员工账号管理"><svg aria-hidden="true"><use href="#i-accounts"/></svg><span>员工账号管理</span></a><button id="staffLogout" class="nav-item" aria-label="退出员工登录" title="退出员工登录"><svg aria-hidden="true"><use href="#i-logout"/></svg><span>退出员工登录</span></button>
+      <a class="nav-item" href="/customer" data-route="customer" target="_blank" aria-label="顾客咨询页面 ↗" title="顾客咨询页面 ↗"><svg aria-hidden="true"><use href="#i-customer"/></svg><span>顾客咨询页面 ↗</span></a>
+      <a class="nav-item" href="/agent" data-route="agent" aria-label="人工客服接待台" title="人工客服接待台"><svg aria-hidden="true"><use href="#i-headset"/></svg><span>人工客服接待台</span></a>
       <button class="nav-item active" id="navChat" aria-label="咨询工作台" title="咨询工作台"><svg><use href="#i-chat"/></svg><span>咨询工作台</span><i></i></button>
-      <a class="nav-item" href="/knowledge" aria-label="客服知识库" title="客服知识库"><svg aria-hidden="true"><use href="#i-book"/></svg><span>客服知识库</span></a>
+      <a class="nav-item" href="/knowledge" data-route="knowledge" aria-label="客服知识库" title="客服知识库"><svg aria-hidden="true"><use href="#i-book"/></svg><span>客服知识库</span></a>
       <button class="nav-item" id="openLibrary" aria-label="配件资料库" title="配件资料库"><svg><use href="#i-grid"/></svg><span>配件资料库</span><small id="productCount">—</small></button>
       <button class="nav-item" id="openIssues" aria-label="待处理事项" title="待处理事项"><svg><use href="#i-list"/></svg><span>待处理事项</span><small id="issueCount">—</small></button>
     </nav>

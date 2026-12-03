@@ -146,6 +146,13 @@ class AcceptanceTests(unittest.TestCase):
         self.assertNotIn(TEST_KEY, json.dumps(config))
         return config
 
+    def test_connection_uses_temporary_key_without_persisting(self):
+        status, result = self.call("POST", "/api/settings/test", {"api_key": TEST_KEY})
+        self.assertEqual(status, 200, result)
+        self.assertEqual(self.transport.calls[-1][1], TEST_KEY)
+        self.assertFalse(self.app.settings()["configured"])
+        self.assertNotIn(TEST_KEY, json.dumps(result))
+
     def import_products(self, items):
         status, payload = self.call("POST", "/api/products/import", {"products": items})
         self.assertEqual(status, 200, payload)

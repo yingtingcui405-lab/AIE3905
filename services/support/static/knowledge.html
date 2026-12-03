@@ -2,10 +2,10 @@
 <html lang="zh-CN"><head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>客服知识库 · 汽配智询</title>
-  <link rel="stylesheet" href="/support.css"><script src="/knowledge.js" defer></script>
+  <link rel="stylesheet" href="/assets/modules/support/support.css"><script src="/assets/modules/support/shared.js" defer></script><script src="/assets/modules/support/knowledge.js" defer></script>
 </head><body>
-<header><a class="brand" href="/knowledge">汽<span>+</span> <b>客服知识库</b></a>
-  <nav><a id="admin" href="/" hidden>管理工作台</a><a href="/agent">人工接待台</a></nav></header>
+<header><a class="brand" href="/knowledge" data-route="knowledge">汽<span>+</span> <b>客服知识库</b></a>
+  <nav><a id="admin" href="/" data-route="admin" hidden>管理工作台</a><a href="/agent" data-route="agent">人工接待台</a></nav></header>
 <main class="agent-layout">
   <aside class="queue">
     <form id="search"><label for="query">搜索标题或正文</label><input id="query" type="search" placeholder="多个关键词用空格分隔">

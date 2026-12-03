@@ -213,8 +213,8 @@ function setupAnswerPicker() {
     $('answerStatus').textContent = '正在加载条目…';
     dialog.showModal();
     try {
-      const response = await fetch('/api/knowledge');
-      if (response.status === 401) { location.assign('/login'); return; }
+      const response = await fetch(UI.api('/api/knowledge'));
+      if (response.status === 401) { location.assign(UI.url('login')); return; }
       if (!response.ok) throw new Error('知识库加载失败，请关闭后重试。');
       const data = await response.json();
       if (!dialog.open || revision !== generation) return;
@@ -245,7 +245,7 @@ async function staffApi(path,body){
 }
 async function init(){
   if(!agent){
-    const elements=[...document.querySelectorAll('title,.brand b,header>span,.intro h1,.intro p,.intro .guide b,.chat-head h2,#new,#handoff,label[for="content"],#hint,#send')];
+    const elements=[...document.querySelectorAll('title,.brand b,header>span,.customer-site-nav a,.intro h1,.intro p,.intro .guide b,.chat-head h2,#new,#handoff,label[for="content"],#hint,#send')];
     const originals=elements.map(node=>node.innerHTML);
     const strings=elements.map(node=>node.textContent);
     const placeholder=$('content').placeholder;

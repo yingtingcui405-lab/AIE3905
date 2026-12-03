@@ -205,10 +205,11 @@ async function saveSettings(event) {
   finally { settingsBusy(false); }
 }
 async function testConnection() {
+  const apiKey = $('apiKey').value.trim();
   settingsBusy(true); notice('settingsNotice','正在请求 DeepSeek 官方 API…');
-  try { if ($('apiKey').value.trim() || $('modelSelect').value !== state.settings?.model) await persistSettings(); const result = await api('/api/settings/test',{}); notice('settingsNotice',result.message || 'DeepSeek 官方 API 连接成功。'); }
+  try { if ($('modelSelect').value !== state.settings?.model) state.settings = await api('/api/settings',{model:$('modelSelect').value}); const result = await api('/api/settings/test',apiKey ? {api_key:apiKey} : {}); notice('settingsNotice',result.message || 'DeepSeek 官方 API 连接成功。'); }
   catch(e) { notice('settingsNotice',e.message,true); }
-  finally { settingsBusy(false); }
+  finally { $('apiKey').value = ''; settingsBusy(false); }
 }
 async function clearKey() {
   settingsBusy(true);

@@ -190,8 +190,32 @@ class SupportTests(unittest.TestCase):
         worker=threading.Thread(target=http.serve_forever,daemon=True);worker.start()
         base='http://127.0.0.1:'+str(http.server_port)
         try:
-            for path in ('/customer','/agent','/support.js','/support.css'):
+            for path in ('/customer','/agent','/support.js','/support.css','/assets/modules/support/knowledge.js',
+                         '/assets/modules/support/support.js','/assets/modules/support/support.css',
+                         '/assets/modules/support/shared.js','/assets/modules/support/customer-language.js'):
                 with urllib.request.urlopen(base+path) as response:self.assertEqual(response.status,200)
+            with urllib.request.urlopen(base+'/customer') as response:
+                page=response.read().decode()
+                self.assertIn('/assets/modules/support/support.css',page)
+                self.assertLess(page.index('/assets/modules/support/shared.js'),page.index('/assets/modules/support/support.js'))
+            request=urllib.request.Request(base+'/agent',headers=self.admin)
+            with urllib.request.urlopen(request) as response:
+                page=response.read().decode()
+                self.assertIn('/assets/modules/support/support.css',page)
+                self.assertLess(page.index('/assets/modules/support/shared.js'),page.index('/assets/modules/support/support.js'))
+                self.assertIn('data-route="knowledge"',page)
+            request=urllib.request.Request(base+'/knowledge',headers=self.admin)
+            with urllib.request.urlopen(request) as response:
+                page=response.read().decode()
+                self.assertIn('/assets/modules/support/shared.js',page)
+                self.assertIn('data-route="agent"',page)
+            request=urllib.request.Request(base+'/',headers=self.admin)
+            with urllib.request.urlopen(request) as response:
+                page=response.read().decode()
+                self.assertIn('/assets/modules/support/styles.css',page)
+                self.assertLess(page.index('/assets/modules/support/shared.js'),page.index('/assets/modules/support/app.js'))
+                self.assertIn('/assets/modules/support/knowledge.js',page)
+                self.assertIn('data-route="agent"',page)
             req=urllib.request.Request(base+'/api/support/customer',data=b'{}',headers={'Content-Type':'application/json'})
             with self.assertRaises(urllib.error.HTTPError) as caught:urllib.request.urlopen(req)
             self.assertEqual(caught.exception.code,403)

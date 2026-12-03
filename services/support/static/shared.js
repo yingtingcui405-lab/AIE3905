@@ -5,8 +5,8 @@ window.SupportUI = (() => {
   const candidate = q.get('lang') || localStorage.getItem('yx-language') || 'zh';
   const lang = ['zh','en','ru'].includes(candidate.split('-')[0]) ? candidate.split('-')[0] : 'zh';
   const standalone = /^\/(customer|agent|login|accounts|index\.html)?\/?$/.test(location.pathname);
-  const routes = {customer:'/support',agent:'/staff/support',login:'/staff/support/login',accounts:'/staff/support/accounts',admin:'/staff/support/admin'};
-  const legacy = {customer:'/customer',agent:'/agent',login:'/login',accounts:'/accounts',admin:'/'};
+  const routes = {customer:'/support',agent:'/staff/support',login:'/staff/support/login',accounts:'/staff/support/accounts',admin:'/staff/support/admin',knowledge:'/staff/support/knowledge'};
+  const legacy = {customer:'/customer',agent:'/agent',login:'/login',accounts:'/accounts',admin:'/',knowledge:'/knowledge'};
   const dict = {
     '在线客服':['Customer support','Поддержка клиентов'], '配件咨询 · 用心解答':['Parts advice, with care','Помогаем разобраться в деталях'],
     '选对配件，从问清楚开始。':['The right part starts with the right question.','Правильная деталь начинается с правильного вопроса.'],

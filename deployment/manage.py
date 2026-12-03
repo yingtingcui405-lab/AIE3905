@@ -66,10 +66,10 @@ class Deployment:
                                                admin_password=secrets.token_urlsafe(24)))
 
     def catalog_port(self):
-        return int(self.settings.get('catalog_port', 8093))
+        return int(self.settings.get('catalog_port') or 8093)
 
     def upgrade_settings(self):
-        if 'catalog_port' not in self.settings:
+        if not self.settings.get('catalog_port'):
             # Restart the registered Python services as well as moving Catalog.
             for name in ('gateway','support','orders'):
                 self.stop_managed_service(name)
@@ -277,8 +277,9 @@ class Deployment:
     def healthy(self):
         if not self.settings:
             return False
+        port = self.catalog_port() if self.settings.get('catalog_port') else int(self.settings['web_port'])
         try:
-            with urllib.request.urlopen('http://127.0.0.1:' + str(self.settings['web_port']) + '/health', timeout=10) as response:
+            with urllib.request.urlopen(f'http://127.0.0.1:{port}/health', timeout=10) as response:
                 body = json.load(response)
             return (body.get('status') == 'ok' and body.get('schema_version') == '1.0'
                     and body.get('source_system') == 'real-manufacturer-research')
@@ -506,8 +507,9 @@ class Deployment:
                 if expected not in result.stdout or '--config' not in result.stdout or config_argument not in result.stdout:
                     raise RuntimeError('Process does not match this deployment record; nothing was stopped')
                 os.kill(pid, signal.SIGTERM)
+                port = self.catalog_port() if self.settings.get('catalog_port') else int(self.settings['web_port'])
                 for _ in range(50):
-                    if port_free(self.catalog_port()): break
+                    if port_free(port): break
                     time.sleep(0.1)
             record.unlink()
             pidfile = self.state / 'server.pid'

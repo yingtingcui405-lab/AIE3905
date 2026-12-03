@@ -35,7 +35,7 @@ POST 请求必须为 JSON，最大 32 MB；无 Content-Length 的分块请求也
 
 ## 统一独立站整合（2026-12-02）
 
-浏览器公开路径使用 `/support`、`/staff/support`、`/staff/support/login`、`/staff/support/accounts`、`/staff/support/admin`。网关映射到上述原内部页面，不给顾客暴露 8765/8093。`/api/support-auth/*` 内部映射 `/api/auth/*`；`/api/support-admin/*` 内部映射旧 `/api/*`。静态资源为 `/assets/modules/support/` 白名单，包含 `shared.js`。直连开发保留旧入口与自动路径识别。
+浏览器公开路径使用 `/support`、`/staff/support`、`/staff/support/login`、`/staff/support/accounts`、`/staff/support/admin` 和 `/staff/support/knowledge`。网关映射到上述原内部页面，不给顾客暴露 8765/8093。`/api/support-auth/*` 内部映射 `/api/auth/*`；`/api/support-admin/*` 内部映射旧 `/api/*`。静态资源为 `/assets/modules/support/` 白名单，包含所有客服页面资源。旧员工链接 `/agent`、`/login`、`/accounts`、`/knowledge` 会重定向到统一入口。直连开发保留旧入口与自动路径识别。
 
 `GET /api/support/bootstrap` → `{csrf_token,ai_configured,languages:["zh","en","ru"]}`。如果顾客浏览器已有有效客服员工 Cookie，返回该员工 CSRF，避免同源模式下令牌冲突；顾客会话读取仍要求自己的 Bearer 令牌。
 
