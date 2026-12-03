@@ -59,6 +59,7 @@ class Client:
 
 class OrdersServiceTests(unittest.TestCase):
     def setUp(self):
+        app.RATE_ATTEMPTS.clear()
         self.temp = tempfile.TemporaryDirectory()
         self.previous_database = app.DATABASE
         app.DATABASE = Path(self.temp.name) / "orders.sqlite3"
@@ -214,7 +215,7 @@ class OrdersServiceTests(unittest.TestCase):
         manager = self.create_staff("manager", "manager")
         self.staff_login(manager, "manager")
         status, _ = manager.request("PATCH", f"/api/staff/orders/{order_id}", {"status": "quoted"})
-        self.assertEqual(status, 400)
+        self.assertEqual(status, 403)
         status, _ = manager.request("PATCH", f"/api/staff/orders/{order_id}", {"status": "review"})
         self.assertEqual(status, 200)
 
@@ -226,10 +227,35 @@ class OrdersServiceTests(unittest.TestCase):
             "checks": {"shipping": True},
         })
         self.assertEqual(status, 200)
-        status, _ = manager.request("PATCH", f"/api/staff/orders/{order_id}", {"status": "quoted"})
+        inquiry = self.create_staff("inquiry", "inquiry")
+        self.staff_login(inquiry, "inquiry")
+        status, _ = inquiry.request("PATCH", f"/api/staff/orders/{order_id}", {
+            "status": "quoted",
+            "quote": {"items": [{
+                "product_id": PRODUCT_ID,
+                "unit_price": "1250.50",
+                "currency": "RUB",
+            }]},
+        })
         self.assertEqual(status, 200)
+        status, customer_orders = self.customer.request("GET", "/api/orders")
+        self.assertEqual(status, 200)
+        quoted_order = next(order for order in customer_orders["orders"] if order["id"] == order_id)
+        self.assertEqual(quoted_order["status"], "quoted")
+        self.assertEqual(quoted_order["items"][0]["quoted_unit_price"], "1250.50")
+        self.assertEqual(quoted_order["items"][0]["quote_currency"], "RUB")
         status, _ = manager.request("PATCH", f"/api/staff/orders/{order_id}", {"status": "confirmed"})
+        self.assertEqual(status, 400)
+        status, accepted = self.customer.request("POST", f"/api/orders/{order_id}/accept", {})
         self.assertEqual(status, 200)
+        self.assertEqual(accepted["status"], "confirmed")
+        status, accepted_again = self.customer.request("POST", f"/api/orders/{order_id}/accept", {})
+        self.assertEqual(status, 200)
+        self.assertTrue(accepted_again["unchanged"])
+        other_customer = Client(self.base_url)
+        self.sign_up_customer_as(other_customer)
+        status, _ = other_customer.request("POST", f"/api/orders/{order_id}/accept", {})
+        self.assertEqual(status, 404)
         status, tracking = logistics.request("PATCH", f"/api/staff/orders/{order_id}/tracking", {
             "carrier": "Test carrier",
             "trackingNumber": "TEST-123",
@@ -247,26 +273,78 @@ class OrdersServiceTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(customer_orders["orders"][0]["trackingEvents"][0]["status"], "in_transit")
 
+    def test_inquiry_quote_requires_all_checks_and_rejects_invalid_prices(self):
+        self.sign_up_customer()
+        order_id = self.add_order()
+        inquiry = self.create_staff("inquiry", "inquiry")
+        self.staff_login(inquiry, "inquiry")
+        quote = {"items": [{
+            "product_id": PRODUCT_ID,
+            "unit_price": "99.99",
+            "currency": "RUB",
+        }]}
+        status, _ = inquiry.request("PATCH", f"/api/staff/orders/{order_id}", {
+            "status": "quoted",
+            "quote": quote,
+        })
+        self.assertEqual(status, 400)
+        manager = self.create_staff("manager", "manager")
+        self.staff_login(manager, "manager")
+        status, _ = manager.request("PATCH", f"/api/staff/orders/{order_id}", {"status": "review"})
+        self.assertEqual(status, 200)
+        status, _ = inquiry.request("PATCH", f"/api/staff/orders/{order_id}", {
+            "status": "quoted",
+            "quote": {"items": [{
+                "product_id": PRODUCT_ID,
+                "unit_price": "1e-999999",
+                "currency": "RUB",
+            }]},
+        })
+        self.assertEqual(status, 400)
+        with self.assertRaises(ValueError):
+            app.quoted_order_lines([app.order_line(PRODUCT, 1)], {"items": [{
+                "product_id": PRODUCT_ID,
+                "unit_price": "1e-999999",
+                "currency": "RUB",
+            }]})
+
     def test_service_serves_module_pages_and_assets(self):
         for path in (
-            "/",
-            "/staff",
-            "/logistics",
             "/assets/modules/orders/app.js",
             "/assets/modules/orders/logistics.html",
             "/assets/modules/orders/world-countries.svg",
         ):
             with urllib.request.urlopen(self.base_url + path) as response:
                 self.assertEqual(response.status, 200)
+
         class NoRedirect(urllib.request.HTTPRedirectHandler):
             def redirect_request(self, request, response, code, message, headers, new_url):
                 return None
 
         opener = urllib.request.build_opener(NoRedirect)
-        with self.assertRaises(urllib.error.HTTPError) as redirect:
-            opener.open(self.base_url + "/products.html")
-        self.assertEqual(redirect.exception.code, 302)
-        self.assertEqual(redirect.exception.headers["Location"], "http://localhost:8091/products.html")
+        redirects = {
+            "/": "http://localhost:8091/customer",
+            "/staff": "http://localhost:8091/customer/staff",
+            "/logistics": "http://localhost:8091/logistics.html",
+            "/support?product_id=abc&lang=ru": "http://localhost:8091/support?product_id=abc&lang=ru",
+            "/index.html": "http://localhost:8091/index.html",
+            "/products.html": "http://localhost:8091/products.html",
+        }
+        for path, target in redirects.items():
+            with self.subTest(path=path):
+                with self.assertRaises(urllib.error.HTTPError) as redirect:
+                    opener.open(self.base_url + path)
+                self.assertEqual(redirect.exception.code, 302)
+                self.assertEqual(redirect.exception.headers["Location"], target)
+
+    def test_module_csp_allows_both_configured_map_tile_sources(self):
+        with urllib.request.urlopen(
+            self.base_url + "/assets/modules/orders/logistics.html",
+            timeout=3,
+        ) as response:
+            policy = response.headers["Content-Security-Policy"]
+            self.assertIn("https://server.arcgisonline.com", policy)
+            self.assertIn("https://tile.openstreetmap.org", policy)
 
     def test_map_endpoints_proxy_provider_results(self):
         places = [{"lat": 55.7558, "lon": 37.6173, "city": "Moscow"}]

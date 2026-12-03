@@ -74,7 +74,7 @@ class CommerceService:
     def fingerprint(self,quote):
         return digest([{k:line.get(k) for k in ['product_id','quantity','unit_price','line_total','issues']}|{'availability':{k:line['product']['availability'].get(k) for k in ['quantity_available','stock_status']} if line['product'] else None,'currency':line['product']['price']['currency'] if line['product'] and line['product'].get('price') else None,'order_rules':line['product']['order_rules'] if line['product'] else None} for line in quote['lines']])
     def quote(self,owner,items,mode='cart'):
-        result=self.evaluate(items,mode);qid=str(uuid.uuid4());expires=time.time()+120
+        result=self.evaluate(items,mode,force=False);qid=str(uuid.uuid4());expires=time.time()+120
         result.update(quote_id=qid,expires_at=datetime.datetime.fromtimestamp(expires,datetime.timezone.utc).isoformat(),mode=mode)
         with self.db() as db:db.execute('INSERT INTO quotes VALUES (?,?,?,?)',(qid,owner,expires,json.dumps(result,ensure_ascii=False)))
         return result

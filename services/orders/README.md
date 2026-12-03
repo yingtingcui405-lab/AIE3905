@@ -1,6 +1,6 @@
 # Orders and customer account service
 
-This is the independent customer-account, inquiry-review, logistics-demo, and manual shipment-status service for the hybrid integration. It does not replace the main site, Catalog, commerce API, ERP, or PIM.
+This service provides the customer-account, inquiry-review, logistics-demo, and manual shipment-status APIs. The customer-facing pages are served through the main site at `http://localhost:8091/customer`; the Orders API remains a local backend on port 8092 and is reached through the main site's same-origin proxy. It does not replace the main site, Catalog, commerce API, ERP, or PIM.
 
 ## Run locally
 
@@ -10,7 +10,7 @@ Start the main website and Catalog API first (default `http://localhost:8091`), 
 python -m services.orders.app serve
 ```
 
-Open `http://localhost:8092/` for the customer portal, `http://localhost:8092/staff` for the employee workspace, or `http://localhost:8092/logistics` for the warehouse locator and illustrative Russia route. The service binds to `127.0.0.1` by default.
+Open `http://localhost:8091/customer` for the personal home, `http://localhost:8091/customer/staff` for the employee workspace, and `http://localhost:8091/logistics.html` for the combined company logistics and warehouse/route experience. The service binds to `127.0.0.1` by default. Port 8092 is the backend API, not a separate customer entry point; the legacy `/customer/logistics` and `/logistics` URLs redirect to the unified page.
 
 Optional configuration:
 
@@ -37,8 +37,10 @@ The unified project launchers also run `setup-staff` on startup. They create onl
 ## Included behavior
 
 - Russian-phone-format account registration/sign-in, saved addresses, favorites, and recently viewed Catalog products.
+- The storefront basket is imported as a purchase request and submitted to this service; it appears in the shared staff queue without requiring a confirmed price or stock check first.
+- The inquiry role records a price and currency for every line, then sends the verified quotation back to the customer. Customers can move that quotation into the catalogue basket and accept it there to submit an order.
 - Inquiry submission using current Catalog `product_id`, SKU, manufacturer part number and unit; the service revalidates the product server-side and stores no client-supplied price or stock.
-- Four server-enforced staff roles: inquiry coordination, procurement checks, logistics checks/tracking, and manager status approval.
+- Four server-enforced staff roles: inquiry coordination and quotation, procurement checks, logistics checks/tracking, and manager review.
 - Customer inquiry history and manually entered shipment events. Staff must confirm an inquiry before recording shipment tracking.
 - Approximate company-network warehouse markers, address lookup, and illustrative route/lead-time demonstrations on `/logistics`.
 - Address coordinates are stored with saved addresses and copied into the inquiry's delivery-address snapshot.
@@ -46,9 +48,9 @@ The unified project launchers also run `setup-staff` on startup. They create onl
 
 ## Explicit limits
 
-This remains a local course prototype. It does not share accounts with the main website or its `/api/commerce` session; add a normal link from the main site rather than attempting cross-port browser requests. Prices and availability remain Catalog facts and may be unknown. Inquiry submission does not confirm an order, reserve inventory, create ERP documents, take payment, book a carrier, or synchronize live tracking.
+This remains a local course prototype. Account sessions are distinct from the main website's `/api/commerce` session, even though the pages are accessed through the same 8091 origin. The 8091 server proxies approved API paths to this backend and applies the browser-origin checks; do not make cross-port browser requests. Quoted prices are entered by staff and are not Catalog facts. Submitting an inquiry does not confirm an order; a customer must accept the quotation from the basket. Acceptance records the order but does not reserve inventory, create ERP documents, take payment, book a carrier, or synchronize live tracking.
 
-The map uses Esri tiles in the browser and server-side Photon lookup with OpenStreetMap Nominatim fallback; illustrative driving routes use the public OSRM service. Search terms or coordinates are sent to map providers when online lookup is needed. Warehouse positions and route/lead-time values are approximate demonstrations, not verified addresses or delivery commitments. The customer page's addresses and inquiry/shipment records remain available on this service; there is no shared main-site login or automatic carrier synchronization. Add a normal link to `http://localhost:8092/` or `/logistics` where appropriate; do not modify the main site's shared shell in this module.
+The map uses Esri tiles in the browser and server-side Photon lookup with OpenStreetMap Nominatim fallback; illustrative driving routes use the public OSRM service. Search terms or coordinates are sent to map providers when online lookup is needed. Warehouse positions and route/lead-time values are approximate demonstrations, not verified addresses or delivery commitments. The customer page's addresses and inquiry/shipment records remain available on this service; there is no shared main-site commerce login or automatic carrier synchronization.
 
 Run the focused checks from the repository root:
 

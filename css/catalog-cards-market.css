@@ -103,6 +103,31 @@
   font-variant-numeric:tabular-nums;
 }
 .catalog-index .browse-card .fit-badge { margin:0 0 14px; }
+.catalog-index .browse-card .catalog-card-tools {
+  display:flex;
+  gap:8px;
+  margin:0 0 11px;
+}
+.catalog-index .browse-card .catalog-card-tools button {
+  flex:1;
+  min-width:0;
+  min-height:38px;
+  padding:8px 10px;
+  border:1px solid #cbd1c7;
+  border-radius:4px;
+  background:#f7f8f4;
+  color:#303832;
+  font:inherit;
+  font-size:13px;
+  font-weight:650;
+  cursor:pointer;
+}
+.catalog-index .browse-card .catalog-card-tools button:hover,
+.catalog-index .browse-card .catalog-card-tools button[aria-pressed="true"] {
+  border-color:#c63a18;
+  background:#fff4ef;
+  color:#9e2f17;
+}
 .catalog-index .browse-card .catalog-card-bottom {
   display:grid;
   grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);

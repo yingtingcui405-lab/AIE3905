@@ -48,6 +48,9 @@
 .storefront .catalog-detail-page .product-buy-box .buy-secondary{border-color:var(--detail-line);gap:16px;flex-wrap:wrap}
 .storefront .catalog-detail-page .product-buy-box .buy-secondary a{color:#555c50}
 .storefront .catalog-detail-page .product-buy-box .buy-secondary a:hover{color:var(--orange)}
+.storefront .catalog-detail-page .product-buy-box .buy-secondary button{min-height:40px;padding:8px 11px;border:1px solid var(--detail-line);background:#fff;color:#343a33;font:inherit;font-weight:650;cursor:pointer}
+.storefront .catalog-detail-page .product-buy-box .buy-secondary button:hover,
+.storefront .catalog-detail-page .product-buy-box .buy-secondary button[aria-pressed="true"]{border-color:var(--orange);background:#fff4ef;color:#9e2f17}
 .storefront .catalog-detail-page .product-buy-box .catalog-hint{border-color:#eceee7;color:var(--detail-muted);line-height:1.65}
 .storefront .catalog-detail-page .fitment-shortcut{border-color:var(--detail-line);border-radius:4px;color:#434a3c;padding:16px 0;gap:10px;flex-wrap:wrap;transition:color .18s}
 .storefront .catalog-detail-page .fitment-shortcut:hover{color:var(--orange)}
@@ -116,6 +119,19 @@
 }
 @media(prefers-reduced-motion:reduce){
  .storefront .catalog-detail-page .product-main-image,.storefront .catalog-detail-page .product-buy-box .quote-button{transition:none;transform:none}
+}
+
+.storefront .purchase-actions .purchase-button-group{display:grid;grid-template-columns:1fr;gap:8px;grid-column:2;min-width:0}
+.storefront .purchase-actions .purchase-button-group.has-cart{grid-template-columns:repeat(2,minmax(0,1fr))}
+.storefront .purchase-actions .purchase-button-group .quote-button{min-width:0;padding-inline:8px}
+.storefront .catalog-detail-page .product-buy-box .purchase-button-group [data-add=cart]{background:#394b32}
+.storefront .catalog-detail-page .product-buy-box .purchase-button-group [data-add=cart]:hover{background:#2c3d26}
+.catalog-index .browse-card .quote-button[data-add=cart]{background:#384b32;border-color:#384b32}
+.catalog-index .browse-card .quote-button[data-add=cart]:hover{background:#2c3d26;border-color:#2c3d26}
+.catalog-index .browse-card .catalog-card-bottom.has-cart .catalog-card-link{grid-column:1/-1}
+@media(max-width:750px){
+ .storefront .product-buy-box .purchase-button-group{grid-template-columns:1fr}
+ .catalog-index .browse-card .catalog-card-bottom.has-cart .catalog-card-link{flex-basis:100%}
 }
 
 .catalog-index .catalog-support-float {

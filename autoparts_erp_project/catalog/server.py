@@ -1,4 +1,4 @@
-import argparse, http.server, json, logging, logging.handlers, mimetypes, pathlib, re, time, urllib.parse, uuid, sys
+import argparse, http.server, json, logging, logging.handlers, mimetypes, pathlib, re, time, urllib.error, urllib.parse, urllib.request, uuid, sys
 from adapter import ERPNextAdapter,EnterpriseERPAdapter
 from repository import ProductRepository,EnrichmentRepository
 from service import CatalogService,CatalogError,validate_query
@@ -10,6 +10,31 @@ import pim_http
 
 ROOT=pathlib.Path(__file__).resolve().parent;WEBSITE=ROOT.parents[1]
 WEB_EXT={'.html','.css','.js','.svg','.png','.jpg','.jpeg','.webp','.gif','.mp4','.webm','.ttf','.woff','.woff2','.ico','.txt','.csv'}
+
+def orders_proxy_route(method,path):
+    if method=='GET':
+        return path in {'/api/session','/api/profile','/api/orders','/api/places','/api/routes',
+                        '/api/staff/session','/api/staff/orders'} or bool(
+                            re.fullmatch(r'/api/catalog/media/[a-f0-9]{64}/(?:original|thumb|small|medium|large)',path))
+    if method=='POST':
+        return path in {'/api/signup','/api/login','/api/logout','/api/staff/login','/api/staff/logout',
+                        '/api/addresses','/api/favorites','/api/recent','/api/rfqs'} or bool(
+                            re.fullmatch(r'/api/orders/[A-Z0-9-]+/accept',path))
+    if method=='PATCH':
+        return bool(re.fullmatch(r'/api/addresses/[A-Za-z0-9_-]{1,80}(?:/default)?|/api/staff/orders/[A-Z0-9-]+(?:/tracking)?',path))
+    if method=='DELETE':
+        return bool(re.fullmatch(r'/api/(?:favorites|addresses)/[A-Za-z0-9_-]{1,80}',path))
+    return False
+
+def support_proxy_route(method,path):
+    if method=='GET':
+        return path in {'/support','/support.css','/support.js','/customer-language.js','/api/support/bootstrap'} or bool(
+            re.fullmatch(r'/api/support/customer/[a-f0-9]{32}',path))
+    if method=='POST':
+        return path=='/api/support/customer' or bool(
+            re.fullmatch(r'/api/support/customer/[a-f0-9]{32}/(?:message|handoff)',path))
+    return False
+
 class CatalogHTTPServer(http.server.ThreadingHTTPServer):
     # A catalogue page opens many local asset connections at once.
     request_queue_size = 128
@@ -20,7 +45,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self,fmt,*args):pass
     def common_headers(self):
         self.send_header('X-Content-Type-Options','nosniff');self.send_header('Referrer-Policy','same-origin');self.send_header('X-Frame-Options','DENY')
-        self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'")
+        self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://server.arcgisonline.com https://tile.openstreetmap.org; font-src 'self'; media-src 'self' blob:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'")
     def json_response(self,status,data,extra_headers=None):
         body=json.dumps(data,ensure_ascii=False,allow_nan=False).encode();self.send_response(status);self.common_headers();self.send_header('Content-Type','application/json; charset=utf-8');self.send_header('Content-Length',str(len(body)));self.send_header('Cache-Control','no-store');
         for key,value in (extra_headers or {}).items():self.send_header(key,value)
@@ -47,10 +72,73 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if not match:raise CommerceError(404,'NOT_FOUND','Endpoint not found')
             data=service.get(session['owner'],'order' if match[1]=='orders' else 'rfq',match[2])
         self.json_response(200,{'schema_version':'1.0','data':data},headers)
+    def proxy_backend(self,method,base_url,target_path=None,timeout=10):
+        upstream=urllib.parse.urlsplit(base_url)
+        if upstream.scheme not in {'http','https'} or not upstream.netloc:
+            raise RuntimeError('Backend service URL is invalid')
+        parsed=urllib.parse.urlsplit(self.path)
+        headers={'Host':upstream.netloc,'Accept':self.headers.get('Accept','application/json')}
+        for name in ('Cookie','Authorization'):
+            value=self.headers.get(name)
+            if value:
+                headers[name]=value
+        if method in {'POST','PATCH','DELETE'}:
+            headers['Origin']=upstream.scheme+'://'+upstream.netloc
+            for name in ('Content-Type','X-CSRF-Token'):
+                value=self.headers.get(name)
+                if value:
+                    headers[name]=value
+        body=None
+        if method in {'POST','PATCH','DELETE'}:
+            length_header=self.headers.get('Content-Length','0')
+            if not length_header.isdigit():
+                self.json_response(400,{'error':'Invalid request body length.'})
+                return
+            length=int(length_header)
+            if length>65536 or (method in {'POST','PATCH'} and length==0):
+                self.json_response(413,{'error':'Request body is missing or too large.'})
+                return
+            body=self.rfile.read(length) if length else None
+        target=upstream.geturl().rstrip('/')+(target_path or parsed.path)+('?' + parsed.query if parsed.query else '')
+        request=urllib.request.Request(target,data=body,headers=headers,method=method)
+        try:
+            response=urllib.request.urlopen(request,timeout=timeout)
+        except urllib.error.HTTPError as error:
+            response=error
+        except (urllib.error.URLError,TimeoutError,OSError):
+            self.json_response(502,{'error':'Customer service is temporarily unavailable.'})
+            return
+        try:
+            payload=response.read(2_097_153)
+            if len(payload)>2_097_152:
+                self.json_response(502,{'error':'Customer service returned an oversized response.'})
+                return
+            self.send_response(response.status)
+            self.common_headers()
+            self.send_header('Content-Type',response.headers.get('Content-Type','application/json; charset=utf-8'))
+            self.send_header('Content-Length',str(len(payload)))
+            self.send_header('Cache-Control','no-store')
+            for cookie in response.headers.get_all('Set-Cookie',[]):
+                self.send_header('Set-Cookie',cookie)
+            self.end_headers()
+            if self.command!='HEAD':
+                self.wfile.write(payload)
+        finally:
+            response.close()
+    def proxy_orders(self,method):
+        self.proxy_backend(method,self.server.orders_url)
+    def proxy_support(self,method):
+        path=urllib.parse.urlsplit(self.path).path
+        timeout=125 if method=='POST' and path.endswith('/message') else 10
+        self.proxy_backend(method,self.server.support_url,'/customer' if path=='/support' else None,timeout)
     def do_HEAD(self):self.do_GET()
     def do_POST(self):
         try:
             self.check_origin(True);path=urllib.parse.urlsplit(self.path).path
+            if support_proxy_route('POST',path):
+                self.proxy_support('POST');return
+            if orders_proxy_route('POST',path):
+                self.proxy_orders('POST');return
             if path.startswith('/api/pim/') and self.server.pim:
                 pim_http.handle_post(self,path);return
             if not path.startswith('/api/commerce/'):raise CommerceError(405,'READ_ONLY','Catalog and ERP writes are not exposed')
@@ -78,7 +166,24 @@ class Handler(http.server.BaseHTTPRequestHandler):
         except Exception as error:
             logging.getLogger('catalog.http').error('commerce_failed type=%s',type(error).__name__);self.json_response(500,{'schema_version':'1.0','error':{'code':'INTERNAL_ERROR','message':'Request failed'}})
     def reject_write(self):self.json_response(405,{'error':{'code':'READ_ONLY','message':'Method not supported'}})
-    do_PUT=do_PATCH=do_DELETE=do_OPTIONS=reject_write
+    do_PUT=do_OPTIONS=reject_write
+    def proxy_write(self,method):
+        try:
+            self.check_origin(True)
+            path=urllib.parse.urlsplit(self.path).path
+            if support_proxy_route(method,path):
+                self.proxy_support(method);return
+            if not orders_proxy_route(method,path):
+                self.reject_write();return
+            self.proxy_orders(method)
+        except CommerceError as error:
+            self.json_response(error.status,{'error':{'code':error.code,'message':error.message}})
+        except (BrokenPipeError,ConnectionResetError):
+            pass
+        except (RuntimeError,urllib.error.URLError,TimeoutError,OSError):
+            self.json_response(502,{'error':'Customer service is temporarily unavailable.'})
+    def do_PATCH(self):self.proxy_write('PATCH')
+    def do_DELETE(self):self.proxy_write('DELETE')
     def do_GET(self):
         request_id=str(uuid.uuid4());began=time.monotonic();parsed=urllib.parse.urlsplit(self.path);path=urllib.parse.unquote(parsed.path);status=200
         try:
@@ -89,14 +194,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if path.startswith('/api/commerce/'):
                 if parsed.query:raise CommerceError(400,'INVALID_PARAMETER','Unexpected query')
                 self.commerce_get(path);return
-            if path=='/health':self.json_response(200,{'status':'ok','schema_version':'1.0'});return
+            if self.command=='GET' and support_proxy_route('GET',path):
+                self.proxy_support('GET');return
+            if self.command=='GET' and orders_proxy_route('GET',path):
+                self.proxy_orders('GET');return
+            if path=='/health':
+                self.json_response(200,{'status':'ok','schema_version':'1.0',
+                                        'source_system':self.server.catalog.config.get('source_system','unknown')});return
             if path.startswith('/api/'):
                 query_values=urllib.parse.parse_qs(parsed.query,keep_blank_values=True)
                 if any(len(v)!=1 for v in query_values.values()):raise CatalogError(400,'INVALID_PARAMETER','Duplicate query parameter')
                 query={k:v[0] for k,v in query_values.items() if v[0]!=''}
                 if path=='/api/catalog/openapi.json':self.json_response(200,specification());return
                 service=self.server.catalog
-                if path in ['/api/catalog/products','/api/catalog/search','/api/catalog/fitment']:data,meta=service.list(query)
+                if path in ['/api/catalog/products','/api/catalog/search','/api/catalog/fitment']:
+                    compact=query.pop('compact',None)
+                    if compact not in (None,'1'):raise CatalogError(400,'INVALID_PARAMETER','compact must be 1')
+                    data,meta=service.list(query,compact=compact=='1')
                 elif path=='/api/catalog/compare':
                     ids=query.get('ids','').split(',')
                     if set(query)!={'ids'} or not 2<=len(ids)<=4 or len(ids)!=len(set(ids)):raise CatalogError(400,'INVALID_PARAMETER','Compare 2 to 4 unique products')
@@ -106,7 +220,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 elif path in ['/api/catalog/categories','/api/catalog/brands']:
                     if query:raise CatalogError(400,'INVALID_PARAMETER','This endpoint accepts no filters')
                     data,meta=service.facets(path.rsplit('/',1)[1])
-                elif path=='/api/catalog/vehicles':data,meta=service.vehicles(query)
+                elif path=='/api/catalog/vehicles':
+                    options_only=query.pop('options_only',None)
+                    if options_only not in (None,'1'):raise CatalogError(400,'INVALID_PARAMETER','options_only must be 1')
+                    data,meta=service.vehicles(query,include_vehicles=options_only is None)
                 else:
                     match=re.fullmatch(r'/api/catalog/products/([0-9a-f-]{36})(?:/(alternatives|availability|price))?',path)
                     if not match:raise CatalogError(404,'NOT_FOUND','Endpoint not found')
@@ -115,6 +232,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     data,meta=service.detail(match[1],query)
                     if match[2]:data=data[match[2]]
                 self.json_response(200,{'schema_version':'1.0','data':data,'meta':meta|{'request_id':request_id}});return
+            if path in {'/customer','/customer/'}:
+                self.serve_file('/assets/modules/orders/index.html');return
+            if path in {'/customer/logistics','/customer/logistics/'}:
+                target='/logistics.html'+('?' + parsed.query if parsed.query else '')
+                self.send_response(302);self.send_header('Location',target);self.end_headers();return
+            if path=='/customer/staff':
+                self.serve_file('/assets/modules/orders/staff.html');return
             self.serve_file(path)
         except CatalogError as error:
             status=error.status;self.json_response(status,{'schema_version':'1.0','error':{'code':error.code,'message':error.message},'meta':{'request_id':request_id}})
@@ -172,7 +296,7 @@ def create_server(config,adapter=None,repository_path=None):
     repository_path=repository_path or config.get('repository_path')
     repository=ProductRepository(repository_path or ROOT/'runtime/catalog.sqlite')
     service=CatalogService(adapter,repository,config)
-    server=CatalogHTTPServer((config['host'],config['port']),Handler);server.catalog=service;server.commerce=CommerceService(pathlib.Path(repository_path).with_name("commerce.sqlite") if repository_path else ROOT/"runtime/commerce.sqlite",service);server.daemon_threads=True;server.pim=None
+    server=CatalogHTTPServer((config['host'],config['port']),Handler);server.catalog=service;server.commerce=CommerceService(pathlib.Path(repository_path).with_name("commerce.sqlite") if repository_path else ROOT/"runtime/commerce.sqlite",service);server.orders_url=config.get('orders_url','http://127.0.0.1:8092');server.support_url=config.get('support_url','http://127.0.0.1:8765');server.daemon_threads=True;server.pim=None
     if config.get('pim_enabled'):
         server.pim=PIMStore(config.get('pim_directory') or ROOT/'runtime/pim');service.content=server.pim
         if config.get('gallery_demo_enabled'):

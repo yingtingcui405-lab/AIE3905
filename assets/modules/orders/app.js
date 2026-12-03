@@ -4,10 +4,10 @@
   const dictionaries = {
     ru: {
       skip: 'Перейти к содержимому', catalogLink: 'Каталог', logisticsLink: 'Логистика',
-      staffLink: 'Сотрудникам', customerPortal: 'Кабинет покупателя',
-      serviceEyebrow: 'СЕРВИС ДЛЯ ПОКУПАТЕЛЕЙ', serviceTitle: 'Запчасти.<br><em>Ваш кабинет.</em>',
-      serviceIntro: 'Ищите товары в актуальном каталоге, сохраняйте детали и адреса, следите за запросами и обновлениями доставки.',
-      prototypeNote: 'Учебный прототип: запрос не является подтверждённым заказом. Цены, резервирование товара, оплата и синхронизация с перевозчиком не подключены.',
+      staffLink: 'Сотрудникам', customerPortal: 'Личный кабинет', personalHomeBrand: 'ЛИЧНЫЙ КАБИНЕТ', companyLink: 'Компания',
+      serviceEyebrow: 'ЛИЧНЫЙ КАБИНЕТ', serviceTitle: 'Запчасти.<br><em>Ваш кабинет.</em>',
+      serviceIntro: 'Войдите, чтобы управлять избранным, списком закупки, адресами и доставкой. Каталог находится на главной странице товаров.',
+      prototypeNote: 'Отправленный список закупки поступает сотрудникам. После проверок специалист по запросам внесёт цены, а вы сможете добавить предложение в корзину и подтвердить заказ. Это ещё не оплата или резерв товара.',
       accountAccess: 'ДОСТУП К АККАУНТУ', signInTitle: 'Войдите, чтобы сохранять активность',
       authHelp: 'Используйте номер телефона в международном формате, например +7 900 000-00-00.',
       signIn: 'Войти', createAccount: 'Создать аккаунт', name: 'Имя', phone: 'Телефон',
@@ -15,16 +15,26 @@
       accountOverview: 'ОБЗОР АККАУНТА', hello: 'Здравствуйте', signOut: 'Выйти',
       catalogEyebrow: 'АКТУАЛЬНЫЙ КАТАЛОГ', browseParts: 'Подбор запчастей',
       openMainCatalog: 'Открыть основной каталог', searchParts: 'Поиск по названию, SKU или номеру производителя',
-      search: 'Найти', inquiryDraft: 'ЧЕРНОВИК ЗАПРОСА', requestQuote: 'Запросить предложение',
+      search: 'Найти', inquiryDraft: 'СПИСОК ЗАКУПКИ', requestQuote: 'Отправить запрос на закупку',
       deliveryAddress: 'Адрес доставки', chooseAddress: 'Выберите сохранённый адрес',
       partNumberOrVin: 'Номер OE / VIN (необязательно)', message: 'Комментарий (необязательно)',
-      submitInquiry: 'Отправить запрос',
-      inquiryNotice: 'Команда проверит запрос. Отправка не подтверждает цену, применимость, наличие или доставку.',
+      submitInquiry: 'Отправить сотрудникам',
+      inquiryNotice: 'Сотрудники проверят применяемость, наличие и доставку, специалист внесёт цены. После ответа добавьте предложение в корзину и подтвердите заказ; отправка запроса не является заказом.',
+      pendingActionPrompt: 'Войдите или создайте аккаунт, чтобы завершить действие с товаром.',
       savedParts: 'СОХРАНЁННЫЕ ДЕТАЛИ', favorites: 'Избранное', activity: 'АКТИВНОСТЬ',
       recentlyViewed: 'Недавно просмотрено', delivery: 'ДОСТАВКА', addresses: 'Сохранённые адреса',
       addressLabel: 'Название адреса', city: 'Город', street: 'Улица и дом', postcode: 'Индекс',
-      saveAddress: 'Сохранить адрес', inquiriesShipments: 'ЗАПРОСЫ И ОТПРАВЛЕНИЯ',
-      myRequests: 'Мои запросы', manualTrackingNote: 'Статусы доставки вносит сотрудник вручную. Автоматическое отслеживание перевозчиком не подключено.',
+      saveAddress: 'Сохранить адрес', inquiriesShipments: 'ЗАКУПКИ И ДОСТАВКА',
+      myRequests: 'Мои заявки', manualTrackingNote: 'Статусы доставки вносит сотрудник вручную. Автоматическое отслеживание перевозчиком не подключено.',
+      quotePrices: 'Цена по каждой позиции', quoteUnitPrice: 'Цена за единицу', quoteCurrency: 'Валюта',
+      saveQuoteDraft: 'Сохранить цены', sendQuote: 'Отправить предложение покупателю',
+      quoteNeedsReview: 'До отправки предложения должны быть подтверждены применимость, наличие, цена, происхождение и доставка.',
+      quotedUnitPrice: 'Цена за единицу', moveQuoteToCart: 'Добавить предложение в корзину',
+      basketNotEmpty: 'Сначала оформите или очистите текущую корзину.',
+      quoteCartChanged: 'Состав корзины изменён. Для подтверждения предложения вернитесь в личный кабинет и добавьте его заново.',
+      placeQuotedOrder: 'Подтвердить предложение и оформить заказ',
+      quotedOrderNote: 'Заказ поступит сотрудникам для дальнейшей обработки. Оплата и резервирование товара не выполняются.',
+      quoteAccepted: 'Предложение подтверждено, заказ оформлен.',
       footerNote: 'Сервис аккаунта и запросов', productCode: 'Артикул', manufacturerNumber: 'Номер производителя',
       brand: 'Бренд', price: 'Цена', stock: 'Наличие', priceUnknown: 'по запросу',
       stockUnknown: 'неизвестно', inStock: 'в наличии по каталогу', outOfStock: 'нет в наличии по каталогу',
@@ -32,14 +42,14 @@
       removeFavorite: 'Убрать', openProduct: 'Открыть товар', askProduct: 'Спросить о товаре', noProducts: 'Товары не найдены.',
       searchError: 'Не удалось загрузить каталог. Проверьте доступность основного сайта.',
       signInRequired: 'Войдите или создайте аккаунт, чтобы сохранять товары и отправлять запросы.',
-      noItems: 'Добавьте товары из каталога, чтобы подготовить запрос.',
+      noItems: 'Добавьте товары в корзину, чтобы подготовить заявку на закупку.',
       removeItem: 'Удалить', noAddresses: 'Сохранённых адресов пока нет.',
       defaultAddress: 'Основной', makeDefault: 'Сделать основным', edit: 'Редактировать',
       delete: 'Удалить', addressSaved: 'Адрес сохранён.', addressUpdated: 'Адрес обновлён.',
       addressDeleted: 'Адрес удалён.', addressDefaulted: 'Основной адрес изменён.',
       addressError: 'Не удалось сохранить адрес.', addressLimit: 'Можно сохранить не более 10 адресов.',
       chooseAddressFirst: 'Сначала добавьте и выберите адрес доставки.',
-      inquirySent: 'Запрос отправлен на проверку. Это ещё не подтверждённый заказ.',
+      inquirySent: 'Заявка отправлена сотрудникам на проверку. Номер',
       inquiryError: 'Не удалось отправить запрос.', noRequests: 'Пока нет запросов.',
       requestRef: 'Запрос', status_new: 'Новый', status_review: 'На проверке',
       status_quoted: 'Ожидает ответа покупателя', status_confirmed: 'Подтверждён',
@@ -50,6 +60,7 @@
       trackingStatus_arrived_at_warehouse: 'Прибыло на склад',
       trackingStatus_out_for_delivery: 'Передано на доставку',
       trackingStatus_delivered: 'Доставлено', trackingStatus_exception: 'Требуется проверка',
+      loadingProducts: 'Загрузка товаров…',
       recentEmpty: 'Здесь появятся просмотренные товары.', favoritesEmpty: 'Избранных товаров пока нет.',
       savedProductsUnavailable: 'Часть сохранённых товаров больше недоступна в каталоге.',
       staffEyebrow: 'РАБОЧЕЕ МЕСТО СОТРУДНИКА', staffTitle: 'Проверка<br><em>запросов.</em>',
@@ -83,10 +94,10 @@
     },
     en: {
       skip: 'Skip to content', catalogLink: 'Catalogue', logisticsLink: 'Logistics',
-      staffLink: 'Staff', customerPortal: 'Customer portal',
-      serviceEyebrow: 'CUSTOMER SERVICE', serviceTitle: 'Your parts.<br><em>Your account.</em>',
-      serviceIntro: 'Browse the live catalogue, save parts and delivery addresses, and follow inquiry and shipment updates in one place.',
-      prototypeNote: 'Course prototype: an inquiry is not a confirmed order. Prices, stock reservations, payments and carrier synchronization are not enabled.',
+      staffLink: 'Staff', customerPortal: 'Personal Home', personalHomeBrand: 'PERSONAL HOME', companyLink: 'Company site',
+      serviceEyebrow: 'PERSONAL HOME', serviceTitle: 'Your parts.<br><em>Your account.</em>',
+      serviceIntro: 'Sign in to manage saved parts, your purchase list, delivery addresses and shipment updates. Browse parts in the main catalogue.',
+      prototypeNote: 'Submitted requests go to staff for fitment, availability and delivery checks. The inquiry specialist returns item prices; add the quotation to your basket to place an order. No payment or stock reservation is made.',
       accountAccess: 'ACCOUNT ACCESS', signInTitle: 'Sign in to save your activity',
       authHelp: 'Use your phone number in international format, for example +7 900 000-00-00.',
       signIn: 'Sign in', createAccount: 'Create account', name: 'Name', phone: 'Phone',
@@ -94,16 +105,26 @@
       accountOverview: 'ACCOUNT OVERVIEW', hello: 'Hello', signOut: 'Sign out',
       catalogEyebrow: 'LIVE CATALOGUE', browseParts: 'Browse parts',
       openMainCatalog: 'Open main catalogue', searchParts: 'Search name, SKU or manufacturer number',
-      search: 'Search', inquiryDraft: 'INQUIRY DRAFT', requestQuote: 'Request a quotation',
+      search: 'Search', inquiryDraft: 'PURCHASE LIST', requestQuote: 'Submit purchase request',
       deliveryAddress: 'Delivery address', chooseAddress: 'Choose a saved address',
       partNumberOrVin: 'OE number / VIN (optional)', message: 'Message (optional)',
-      submitInquiry: 'Submit inquiry',
-      inquiryNotice: 'The team will review your request. Submission does not confirm price, fitment, availability or shipment.',
+      submitInquiry: 'Send to staff',
+      inquiryNotice: 'Staff check fitment, availability and delivery, then the inquiry specialist returns item prices. Add the quotation to your basket to place an order; submitting an inquiry is not an order.',
+      pendingActionPrompt: 'Sign in or create an account to finish this product action.',
       savedParts: 'SAVED PARTS', favorites: 'Favourites', activity: 'ACTIVITY',
       recentlyViewed: 'Recently viewed', delivery: 'DELIVERY', addresses: 'Saved addresses',
       addressLabel: 'Address label', city: 'City', street: 'Street and building', postcode: 'Postal code',
-      saveAddress: 'Save address', inquiriesShipments: 'INQUIRIES & SHIPMENTS',
+      saveAddress: 'Save address', inquiriesShipments: 'PURCHASE REQUESTS & SHIPMENTS',
       myRequests: 'My requests', manualTrackingNote: 'Shipment updates are entered by staff. Automatic carrier tracking is not connected.',
+      quotePrices: 'Price for each item', quoteUnitPrice: 'Unit price', quoteCurrency: 'Currency',
+      saveQuoteDraft: 'Save prices', sendQuote: 'Send quotation to customer',
+      quoteNeedsReview: 'Fitment, availability, price, origin and delivery must be checked before sending the quotation.',
+      quotedUnitPrice: 'Unit price', moveQuoteToCart: 'Add quotation to basket',
+      basketNotEmpty: 'Complete or clear the current basket first.',
+      quoteCartChanged: 'The basket changed. Return to Personal Home and add the quotation again to place this order.',
+      placeQuotedOrder: 'Accept quotation and place order',
+      quotedOrderNote: 'The order goes to staff for processing. This does not charge payment or reserve stock.',
+      quoteAccepted: 'Quotation accepted and order placed.',
       footerNote: 'Account and inquiry service', productCode: 'SKU', manufacturerNumber: 'Manufacturer part no.',
       brand: 'Brand', price: 'Price', stock: 'Availability', priceUnknown: 'on request',
       stockUnknown: 'unknown', inStock: 'catalogue: in stock', outOfStock: 'catalogue: out of stock',
@@ -111,14 +132,14 @@
       removeFavorite: 'Remove', openProduct: 'Open product', askProduct: 'Ask about this part', noProducts: 'No matching products.',
       searchError: 'Could not load the catalogue. Check that the main site is available.',
       signInRequired: 'Sign in or create an account to save products and submit inquiries.',
-      noItems: 'Add catalogue products to prepare an inquiry.',
+      noItems: 'Add products to your basket to prepare a purchase request.',
       removeItem: 'Remove', noAddresses: 'No saved addresses yet.',
       defaultAddress: 'Default', makeDefault: 'Make default', edit: 'Edit',
       delete: 'Delete', addressSaved: 'Address saved.', addressUpdated: 'Address updated.',
       addressDeleted: 'Address deleted.', addressDefaulted: 'Default address updated.',
       addressError: 'Could not save the address.', addressLimit: 'You can save up to 10 addresses.',
       chooseAddressFirst: 'Add and select a delivery address first.',
-      inquirySent: 'Inquiry submitted for review. It is not a confirmed order.',
+      inquirySent: 'Request sent to staff for review. Reference',
       inquiryError: 'Could not submit the inquiry.', noRequests: 'No inquiries yet.',
       requestRef: 'Inquiry', status_new: 'New', status_review: 'In review',
       status_quoted: 'Awaiting customer', status_confirmed: 'Confirmed',
@@ -129,6 +150,7 @@
       trackingStatus_arrived_at_warehouse: 'Arrived at warehouse',
       trackingStatus_out_for_delivery: 'Out for delivery',
       trackingStatus_delivered: 'Delivered', trackingStatus_exception: 'Needs review',
+      loadingProducts: 'Loading products…',
       recentEmpty: 'Recently viewed products will appear here.', favoritesEmpty: 'No favourites saved yet.',
       savedProductsUnavailable: 'Some saved products are no longer available in the catalogue.',
       staffEyebrow: 'STAFF WORKSPACE', staffTitle: 'Inquiry<br><em>review.</em>',
@@ -162,10 +184,10 @@
     },
     zh: {
       skip: '跳到正文', catalogLink: '商品目录', logisticsLink: '物流', staffLink: '员工入口',
-      customerPortal: '顾客中心', serviceEyebrow: '顾客服务',
-      serviceTitle: '查找配件。<br><em>管理账户。</em>',
-      serviceIntro: '浏览实时商品目录，收藏商品和收货地址，并查看询价处理及物流状态更新。',
-      prototypeNote: '课程项目原型：询价不等于订单确认。当前不提供确定价格、库存预留、付款或承运商自动同步。',
+      customerPortal: '个人主页', personalHomeBrand: '个人主页', companyLink: '公司主页', serviceEyebrow: '个人主页',
+      serviceTitle: '查找配件。<br><em>管理个人主页。</em>',
+      serviceIntro: '登录后管理收藏、采购清单、收货地址和物流更新。商品请在主商品目录中浏览。',
+      prototypeNote: '提交后员工核对适配、库存和运输，询价人员录入逐项价格。报价返回后可加入购物车确认下单；此流程不扣款，也不预留库存。',
       accountAccess: '账户登录', signInTitle: '登录后保存你的操作',
       authHelp: '请使用国际格式手机号，例如 +7 900 000-00-00。',
       signIn: '登录', createAccount: '创建账户', name: '姓名', phone: '手机号',
@@ -173,16 +195,26 @@
       accountOverview: '账户概览', hello: '你好', signOut: '退出登录',
       catalogEyebrow: '实时商品目录', browseParts: '查找配件',
       openMainCatalog: '打开主商品目录', searchParts: '搜索名称、SKU 或厂家件号',
-      search: '搜索', inquiryDraft: '询价清单', requestQuote: '提交询价',
+      search: '搜索', inquiryDraft: '待提交采购清单', requestQuote: '提交采购需求',
       deliveryAddress: '收货地址', chooseAddress: '选择已保存的地址',
       partNumberOrVin: 'OE 件号 / VIN（选填）', message: '留言（选填）',
-      submitInquiry: '提交询价',
-      inquiryNotice: '团队将审核询价。提交不代表价格、适配、库存或运输已经确认。',
+      submitInquiry: '提交给员工处理',
+      inquiryNotice: '员工核对适配、库存和运输后，由询价人员录入逐项价格。收到报价后可加入购物车确认下单；提交询价本身不是订单。',
+      pendingActionPrompt: '登录或注册以完成此商品操作。',
       savedParts: '已收藏商品', favorites: '我的收藏', activity: '浏览记录',
       recentlyViewed: '最近浏览', delivery: '收货信息', addresses: '我的地址',
       addressLabel: '地址名称', city: '城市', street: '街道和门牌', postcode: '邮政编码',
-      saveAddress: '保存地址', inquiriesShipments: '询价与物流',
-      myRequests: '我的询价', manualTrackingNote: '物流状态由员工手动更新，尚未接入承运商自动跟踪。',
+      saveAddress: '保存地址', inquiriesShipments: '采购申请与物流',
+      myRequests: '我的采购申请', manualTrackingNote: '物流状态由员工手动更新，尚未接入承运商自动跟踪。',
+      quotePrices: '逐项报价', quoteUnitPrice: '单价', quoteCurrency: '币种',
+      saveQuoteDraft: '保存报价', sendQuote: '发送报价给客户',
+      quoteNeedsReview: '发送报价前，需确认适配、库存、价格、产地和运输。',
+      quotedUnitPrice: '单价', moveQuoteToCart: '将报价加入购物车',
+      basketNotEmpty: '请先完成或清空当前购物车。',
+      quoteCartChanged: '购物车内容已变化。请回到个人主页重新添加报价后再下单。',
+      placeQuotedOrder: '确认报价并提交订单',
+      quotedOrderNote: '订单将交由员工后续处理；此操作不扣款，也不预留库存。',
+      quoteAccepted: '报价已确认，订单已提交。',
       footerNote: '账户与询价服务', productCode: 'SKU', manufacturerNumber: '厂家件号',
       brand: '品牌', price: '价格', stock: '库存', priceUnknown: '需询价确认',
       stockUnknown: '未知', inStock: '目录显示有货', outOfStock: '目录显示无货',
@@ -190,14 +222,14 @@
       removeFavorite: '取消收藏', openProduct: '查看商品', askProduct: '咨询这件商品', noProducts: '没有找到匹配商品。',
       searchError: '无法加载商品目录，请检查主站服务是否运行。',
       signInRequired: '登录或创建账户后即可收藏商品并提交询价。',
-      noItems: '请从商品目录添加商品后再提交询价。',
+      noItems: '请先在购物车添加商品，再提交采购需求。',
       removeItem: '移除', noAddresses: '尚未保存收货地址。',
       defaultAddress: '默认', makeDefault: '设为默认', edit: '编辑',
       delete: '删除', addressSaved: '地址已保存。', addressUpdated: '地址已更新。',
       addressDeleted: '地址已删除。', addressDefaulted: '默认地址已更新。',
       addressError: '无法保存地址。', addressLimit: '最多可保存 10 个地址。',
       chooseAddressFirst: '请先添加并选择一个收货地址。',
-      inquirySent: '询价已提交，等待员工审核；这不是已确认订单。',
+      inquirySent: '采购需求已提交，等待员工处理。编号',
       inquiryError: '无法提交询价。', noRequests: '暂时没有询价。',
       requestRef: '询价单', status_new: '新建', status_review: '审核中',
       status_quoted: '等待客户确认', status_confirmed: '已确认',
@@ -208,6 +240,7 @@
       trackingStatus_arrived_at_warehouse: '已到达仓库',
       trackingStatus_out_for_delivery: '派送中',
       trackingStatus_delivered: '已送达', trackingStatus_exception: '需要核实',
+      loadingProducts: '正在加载商品…',
       recentEmpty: '最近浏览的商品会显示在这里。', favoritesEmpty: '还没有收藏商品。',
       savedProductsUnavailable: '部分收藏商品已不在当前目录中。',
       staffEyebrow: '员工工作台', staffTitle: '询价审核<br><em>工作台。</em>',
@@ -244,9 +277,19 @@
   dictionaries.ru.logisticsPageTitle = 'Логистика и доставка';
   dictionaries.en.logisticsPageTitle = 'Logistics and delivery';
   dictionaries.zh.logisticsPageTitle = '物流与运输';
-  window.YX_CONTENT = dictionaries;
+  if (document.body.dataset.page === 'logistics' && document.querySelector('#orders-logistics') && window.YX_CONTENT) {
+    Object.keys(dictionaries).forEach(locale => {
+      const target = window.YX_CONTENT[locale] || (window.YX_CONTENT[locale] = {});
+      Object.entries(dictionaries[locale]).forEach(([key, value]) => {
+        if (!(key in target)) target[key] = value;
+      });
+    });
+  } else {
+    window.YX_CONTENT = dictionaries;
+  }
 
-  const languageParam = new URLSearchParams(location.search).get('lang');
+  const integratedLogistics = document.body.dataset.page === 'logistics' && document.querySelector('#orders-logistics');
+  const languageParam = integratedLogistics ? null : new URLSearchParams(location.search).get('lang');
   let language = ['ru', 'zh', 'en'].includes(languageParam)
     ? languageParam
     : readSavedLanguage();
@@ -255,15 +298,28 @@
   let customer = null;
   let profile = null;
   let orders = [];
-  let products = [];
   let favoriteProducts = [];
   let recentProducts = [];
   let quoteItems = [];
+  let unavailableQuoteRows = [];
+  const quoteDraftKey = 'gd-account-rfq-v1';
   let staffSession = null;
   let staffOrders = [];
   let selectedOrderId = '';
   const page = document.body.dataset.page;
-  const t = key => dictionaries[language][key] || dictionaries.en[key] || key;
+  const t = key => {
+    const activeDictionary = integratedLogistics
+      ? window.YX_CONTENT?.[language]
+      : dictionaries[language];
+    const fallbackDictionary = integratedLogistics
+      ? window.YX_CONTENT?.en
+      : dictionaries.en;
+    return activeDictionary?.[key]
+      || dictionaries[language]?.[key]
+      || fallbackDictionary?.[key]
+      || dictionaries.en[key]
+      || key;
+  };
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
@@ -361,27 +417,30 @@
   }
 
   function translateStatic() {
+    const root = page === 'logistics' ? $('#orders-logistics') || document : document;
     document.documentElement.lang = language === 'zh' ? 'zh-CN' : language;
-    $$('[data-i18n]').forEach(node => {
+    $$('[data-i18n]', root).forEach(node => {
       node.innerHTML = t(node.dataset.i18n);
     });
-    $$('[data-i18n-placeholder]').forEach(node => {
+    $$('[data-i18n-placeholder]', root).forEach(node => {
       node.placeholder = t(node.dataset.i18nPlaceholder);
     });
-    $$('[data-i18n-aria]').forEach(node => {
+    $$('[data-i18n-aria]', root).forEach(node => {
       node.setAttribute('aria-label', t(node.dataset.i18nAria));
     });
-    $$('[data-language]').forEach(button => {
+    $$('[data-language]', root).forEach(button => {
       button.classList.toggle('is-active', button.dataset.language === language);
       button.setAttribute('aria-pressed', String(button.dataset.language === language));
     });
-    document.title = page === 'staff'
-      ? `GD-STAR · ${t('staffWorkspace')}`
-      : page === 'logistics' ? `GD-STAR · ${t('logisticsPageTitle')}` : `GD-STAR · ${t('accountOverview')}`;
+    if (!(page === 'logistics' && root.id === 'orders-logistics')) {
+      document.title = page === 'staff'
+        ? `GD-STAR · ${t('staffWorkspace')}`
+        : page === 'logistics' ? `GD-STAR · ${t('logisticsPageTitle')}` : `GD-STAR · ${t('accountOverview')}`;
+    }
   }
 
   function setLanguage(nextLanguage) {
-    if (!['ru', 'zh', 'en'].includes(nextLanguage)) return;
+    if (!['ru', 'zh', 'en'].includes(nextLanguage) || nextLanguage === language) return;
     language = nextLanguage;
     try {
       localStorage.setItem('yx-language', language);
@@ -389,9 +448,15 @@
       console.error('Unable to save the language preference.', error);
     }
     translateStatic();
+    if (page === 'logistics' && $('#orders-logistics')) {
+      const siteLanguage = $('#site-header [data-language]');
+      if (siteLanguage && siteLanguage.value !== language) {
+        siteLanguage.value = language;
+        siteLanguage.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
     if (page === 'customer') {
       setAuthMode($('#auth-form').dataset.mode || 'login');
-      renderProducts(products, $('#product-results'));
       renderSavedProducts(favoriteProducts, $('#favorites-list'), 'favoritesEmpty', true);
       renderSavedProducts(recentProducts, $('#recent-list'), 'recentEmpty');
       renderAddresses();
@@ -408,104 +473,14 @@
     translateStatic();
     window.dispatchEvent(new CustomEvent('gd:language', { detail: { language } }));
   });
+  window.addEventListener('yx:language', event => {
+    if (event.detail?.language) setLanguage(event.detail.language);
+  });
 
   $$('[data-language]').forEach(button => {
     button.addEventListener('click', () => setLanguage(button.dataset.language));
   });
   translateStatic();
-
-  async function loadCatalog(search = '') {
-    const status = $('#catalog-status');
-    status.textContent = '';
-    try {
-      const params = new URLSearchParams({ q: search, page: '1' });
-      const response = await api(`/api/catalog/products?${params}`);
-      products = response.data.items || [];
-      renderProducts(products, $('#product-results'));
-    } catch (error) {
-      console.error('Unable to load the live catalogue.', error);
-      setNotice(status, t('searchError'), true);
-    }
-  }
-
-  function productCard(product) {
-    const card = element('article', 'product-card');
-    const image = product.main_image?.url;
-    if (typeof image === 'string') {
-      const match = image.match(/^\/media\/([a-f0-9]{64})\/(original|thumb|small|medium|large)$/);
-      if (match) {
-        const img = document.createElement('img');
-        img.className = 'product-image';
-        img.src = `/api/catalog/media/${match[1]}/${match[2]}`;
-        img.alt = '';
-        img.loading = 'lazy';
-        card.append(img);
-      }
-    }
-    const identity = element('div', 'product-identity');
-    identity.append(element('p', 'product-brand', product.brand || t('brand')));
-    const title = element('h4', 'product-name', product.name || product.sku);
-    identity.append(title);
-    identity.append(element('p', 'product-code', `${t('productCode')}: ${product.sku}`));
-    if (product.manufacturer_part_number) {
-      identity.append(element('p', 'product-code', `${t('manufacturerNumber')}: ${product.manufacturer_part_number}`));
-    }
-    const priceValue = product.price?.amount ? `${product.price.amount} ${product.price.currency || ''}` : t('priceUnknown');
-    const stockValue = product.availability?.stock_status === 'in_stock'
-      ? t('inStock')
-      : product.availability?.stock_status === 'out_of_stock' ? t('outOfStock') : t('stockUnknown');
-    const facts = element('div', 'product-facts');
-    facts.append(
-      element('span', '', `${t('price')}: ${priceValue}`),
-      element('span', '', `${t('stock')}: ${stockValue}`)
-    );
-    const actions = element('div', 'product-actions');
-    const link = element('a', 'text-action', t('openProduct'));
-    link.href = `/product.html?id=${encodeURIComponent(product.product_id)}`;
-    link.addEventListener('click', async event => {
-      event.preventDefault();
-      await recordRecent(product.product_id);
-      location.assign(link.href);
-    });
-    const add = element('button', 'text-action', t('addToInquiry'));
-    add.type = 'button';
-    add.addEventListener('click', () => {
-      const existing = quoteItems.find(item => item.product_id === product.product_id);
-      if (!existing) quoteItems.push({ product_id: product.product_id, quantity: 1, product });
-      renderQuote();
-      $('#quote-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
-    const favorite = element('button', 'icon-action', '♡');
-    favorite.type = 'button';
-    favorite.setAttribute('aria-label', t('addFavorite'));
-    favorite.title = t('addFavorite');
-    favorite.addEventListener('click', () => saveFavorite(product.product_id));
-    const consult = element('a', 'text-action', t('askProduct'));
-    consult.href = '/support?' + new URLSearchParams({product_id: product.product_id, lang: language});
-    actions.append(link, consult);
-    if (customer) actions.append(add, favorite);
-    card.append(identity, facts, actions);
-    return card;
-  }
-
-  function renderProducts(items, container) {
-    container.replaceChildren();
-    if (!items.length) {
-      container.append(element('p', 'empty-state', t('noProducts')));
-      return;
-    }
-    items.forEach(item => container.append(productCard(item)));
-  }
-
-  async function recordRecent(productId) {
-    if (!customer) return;
-    try {
-      await api('/api/recent', { method: 'POST', body: JSON.stringify({ productId }) });
-      await loadProfile();
-    } catch (error) {
-      console.error('Unable to record a recently viewed product.', error);
-    }
-  }
 
   async function saveFavorite(productId) {
     if (!customer) {
@@ -525,8 +500,8 @@
   function renderQuote() {
     const container = $('#quote-items');
     container.replaceChildren();
-    $('#quote-count').textContent = String(quoteItems.length);
-    if (!quoteItems.length) {
+    $('#quote-count').textContent = String(quoteItems.length + unavailableQuoteRows.length);
+    if (!quoteItems.length && !unavailableQuoteRows.length) {
       container.append(element('p', 'empty-state', t('noItems')));
       return;
     }
@@ -544,11 +519,39 @@
       quantity.addEventListener('change', () => {
         item.quantity = Math.max(1, Math.min(100000, Number(quantity.value) || 1));
         quantity.value = String(item.quantity);
+        persistQuoteDraft();
       });
       const remove = element('button', 'text-action', t('removeItem'));
       remove.type = 'button';
       remove.addEventListener('click', () => {
         quoteItems = quoteItems.filter(candidate => candidate.product_id !== item.product_id);
+        persistQuoteDraft();
+        renderQuote();
+      });
+      row.append(info, quantity, remove);
+      container.append(row);
+    });
+    unavailableQuoteRows.forEach(item => {
+      const row = element('div', 'quote-item');
+      const info = element('div');
+      info.append(element('strong', '', item.product_id));
+      info.append(element('small', '', t('savedProductsUnavailable')));
+      const quantity = document.createElement('input');
+      quantity.type = 'number';
+      quantity.min = '1';
+      quantity.max = '100000';
+      quantity.value = String(item.quantity);
+      quantity.setAttribute('aria-label', t('quantity'));
+      quantity.addEventListener('change', () => {
+        item.quantity = Math.max(1, Math.min(100000, Number(quantity.value) || 1));
+        quantity.value = String(item.quantity);
+        persistQuoteDraft();
+      });
+      const remove = element('button', 'text-action', t('removeItem'));
+      remove.type = 'button';
+      remove.addEventListener('click', () => {
+        unavailableQuoteRows = unavailableQuoteRows.filter(candidate => candidate.product_id !== item.product_id);
+        persistQuoteDraft();
         renderQuote();
       });
       row.append(info, quantity, remove);
@@ -673,6 +676,63 @@
     return results.filter(Boolean);
   }
 
+  function persistQuoteDraft() {
+    try {
+      localStorage.setItem(quoteDraftKey, JSON.stringify(
+        quoteItems.map(item => ({ product_id: item.product_id, quantity: item.quantity }))
+          .concat(unavailableQuoteRows)
+      ));
+      return true;
+    } catch (error) {
+      console.error('Unable to save the inquiry draft.', error);
+      return false;
+    }
+  }
+
+  async function restoreQuoteDraft() {
+    const readRows = key => {
+      try {
+        const value = JSON.parse(localStorage.getItem(key) || '[]');
+        return Array.isArray(value) ? value.filter(item =>
+          item && typeof item.product_id === 'string' &&
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.product_id) &&
+          Number.isInteger(item.quantity) && item.quantity > 0 && item.quantity <= 100000
+        ).slice(0, 50) : [];
+      } catch (error) {
+        console.error(`Unable to read inquiry draft ${key}.`, error);
+        return [];
+      }
+    };
+    const rows = new Map(readRows(quoteDraftKey).map(item => [item.product_id, item.quantity]));
+    const catalogDraft = new URLSearchParams(location.search).get('quote') === '1';
+    const catalogKeys = ['gd-real-cart', 'gd-real-rfq'];
+    const sourceRows = catalogDraft ? catalogKeys.flatMap(readRows) : [];
+    sourceRows.forEach(item => {
+      rows.set(item.product_id, Math.min(100000, (rows.get(item.product_id) || 0) + item.quantity));
+    });
+    const saved = [...rows].slice(0, 50).map(([product_id, quantity]) => ({ product_id, quantity }));
+    const details = await loadProductDetails(saved.map(item => item.product_id));
+    const availableIds = new Set(details.map(product => product.product_id));
+    quoteItems = details.map(product => ({
+      product_id: product.product_id,
+      quantity: rows.get(product.product_id) || 1,
+      product
+    }));
+    unavailableQuoteRows = saved.filter(item => !availableIds.has(item.product_id));
+    if (persistQuoteDraft() && catalogDraft) {
+      try {
+        catalogKeys.forEach(key => localStorage.removeItem(key));
+      } catch (error) {
+        console.error('Unable to clear imported catalogue purchase lists.', error);
+      }
+    }
+    renderQuote();
+    if ((quoteItems.length || unavailableQuoteRows.length) && !customer) {
+      setNotice($('#auth-status'), t('signInRequired'));
+    }
+    if (unavailableQuoteRows.length) setNotice($('#catalog-status'), t('savedProductsUnavailable'));
+  }
+
   function renderSavedProducts(items, container, emptyKey, allowRemove = false) {
     container.replaceChildren();
     if (!items.length) {
@@ -720,9 +780,26 @@
       card.append(element('p', 'muted', `${order.destination_city} · ${localDate(order.created_at)}`));
       const lines = element('ul', 'order-lines');
       order.items.forEach(item => {
-        lines.append(element('li', '', `${item.name || item.sku} · ${item.sku} × ${item.quantity}`));
+        const quotedPrice = item.quoted_unit_price && item.quote_currency
+          ? ` · ${t('quotedUnitPrice')}: ${item.quoted_unit_price} ${item.quote_currency}`
+          : '';
+        lines.append(element('li', '', `${item.name || item.sku} · ${item.sku} × ${item.quantity}${quotedPrice}`));
       });
       card.append(lines);
+      if (order.status === 'quoted') {
+        let basketRows = [];
+        try {
+          basketRows = JSON.parse(localStorage.getItem('gd-real-cart') || '[]');
+        } catch (error) {
+          console.error('Unable to inspect the catalogue basket.', error);
+        }
+        const moveQuote = element('button', 'button button-outline', t('moveQuoteToCart'));
+        moveQuote.type = 'button';
+        moveQuote.disabled = basketRows.length > 0;
+        moveQuote.addEventListener('click', () => moveQuotationToBasket(order, moveQuote));
+        card.append(moveQuote);
+        if (basketRows.length) card.append(element('p', 'small-note', t('basketNotEmpty')));
+      }
       const shipment = element('div', 'shipment');
       shipment.append(element('strong', '', t('shipment')));
       if (!order.tracking_number) {
@@ -742,39 +819,138 @@
       card.append(shipment);
       container.append(card);
     });
+
+    function moveQuotationToBasket(order, button) {
+      if (button.disabled) return;
+      button.disabled = true;
+      button.textContent = t('loadingProducts');
+      try {
+        const currentBasket = JSON.parse(localStorage.getItem('gd-real-cart') || '[]');
+        if (!Array.isArray(currentBasket) || currentBasket.length) {
+          setNotice($('#quote-status'), t('basketNotEmpty'), true);
+          button.disabled = false;
+          button.textContent = t('moveQuoteToCart');
+          return;
+        }
+        if (!Array.isArray(order.items) || !order.items.length || order.items.some(item =>
+          !item.quoted_unit_price || !item.quote_currency ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(item.product_id)
+        )) {
+          throw new Error(t('inquiryError'));
+        }
+        const rows = order.items.map(item => ({
+          product_id: item.product_id,
+          sku: item.sku,
+          quantity: item.quantity,
+          observed_price: null,
+          observed_available: null
+        }));
+        const quoteBasket = {
+          orderId: order.id,
+          items: order.items.map(item => ({
+            product_id: item.product_id,
+            quantity: item.quantity,
+            quoted_unit_price: item.quoted_unit_price,
+            quote_currency: item.quote_currency
+          }))
+        };
+        localStorage.setItem('gd-real-cart', JSON.stringify(rows));
+        localStorage.setItem('gd-real-quote-cart-v1', JSON.stringify(quoteBasket));
+        location.assign('/procurement.html?view=cart');
+      } catch (error) {
+        console.error('Unable to move the quotation to the basket.', error);
+        setNotice($('#quote-status'), error.message || t('inquiryError'), true);
+        button.disabled = false;
+        button.textContent = t('moveQuoteToCart');
+        $('#quote-status').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
   }
 
-  async function loadProfile() {
-    const [profileResult, orderResult] = await Promise.all([api('/api/profile'), api('/api/orders')]);
+  async function loadProfile(initialProfile = null) {
+    const [profileResult, orderResult] = await Promise.all([
+      initialProfile ? Promise.resolve(initialProfile) : api('/api/profile'),
+      api('/api/orders')
+    ]);
     profile = profileResult;
     orders = orderResult.orders || [];
-    const [favorites, recent] = await Promise.all([
-      loadProductDetails((profile.favorites || []).slice(0, 8)),
-      loadProductDetails((profile.recent || []).slice(0, 8))
-    ]);
-    favoriteProducts = favorites;
-    recentProducts = recent;
-    if (favorites.length < (profile.favorites || []).length || recent.length < (profile.recent || []).length) {
-      setNotice($('#catalog-status'), t('savedProductsUnavailable'));
-    }
     $('#customer-name').textContent = customer.displayName;
     $('#customer-phone').textContent = customer.phone;
     renderAddresses();
-    renderSavedProducts(favoriteProducts, $('#favorites-list'), 'favoritesEmpty', true);
-    renderSavedProducts(recentProducts, $('#recent-list'), 'recentEmpty');
     renderOrders();
+    const favoriteIds = (profile.favorites || []).slice(0, 8);
+    let localRecentIds = [];
+    try {
+      const savedRecent = JSON.parse(localStorage.getItem('gd-real-viewed-products') || '[]');
+      if (Array.isArray(savedRecent)) {
+        localRecentIds = savedRecent.filter(id => typeof id === 'string' && id);
+      }
+    } catch (error) {
+      console.error('Unable to read locally viewed products.', error);
+    }
+    const recentIds = [...new Set([
+      ...localRecentIds,
+      ...(Array.isArray(profile.recent) ? profile.recent : [])
+    ].filter(id => typeof id === 'string' && id))].slice(0, 8);
+    const productIds = [...new Set([...favoriteIds, ...recentIds])];
+    const favoritesList = $('#favorites-list');
+    const recentList = $('#recent-list');
+    [favoritesList, recentList].forEach(container => {
+      container.setAttribute('aria-busy', 'true');
+      container.replaceChildren(element('p', 'empty-state', t('loadingProducts')));
+    });
+    const products = await loadProductDetails(productIds);
+    const productsById = new Map(products.map(product => [product.product_id, product]));
+    favoriteProducts = favoriteIds.map(id => productsById.get(id)).filter(Boolean);
+    recentProducts = recentIds.map(id => productsById.get(id)).filter(Boolean);
+    if (favoriteProducts.length < favoriteIds.length || recentProducts.length < recentIds.length) {
+      setNotice($('#catalog-status'), t('savedProductsUnavailable'));
+    }
+    renderSavedProducts(favoriteProducts, favoritesList, 'favoritesEmpty', true);
+    renderSavedProducts(recentProducts, recentList, 'recentEmpty');
+    favoritesList.setAttribute('aria-busy', 'false');
+    recentList.setAttribute('aria-busy', 'false');
   }
 
-  function showCustomer(customerData) {
+  function showCustomer(customerData, initialProfile = null) {
     customer = customerData;
-    renderProducts(products, $('#product-results'));
+    renderQuote();
     csrfToken = customerData.csrfToken || csrfToken;
     $('#auth-panel').hidden = true;
     $('#account-panel').hidden = false;
-    loadProfile().catch(error => {
+    loadProfile(initialProfile).catch(error => {
       console.error('Unable to load customer data.', error);
       setNotice($('#quote-status'), error.message, true);
     });
+  }
+
+  let pendingActionHandled = false;
+  function resumePendingAction() {
+    if (pendingActionHandled) return;
+    const params = new URLSearchParams(location.search);
+    const action = params.get('intent');
+    const productId = params.get('product_id') || '';
+    if (!['favorite', 'rfq', 'cart', 'compare'].includes(action)) return;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(productId)) {
+      console.warn('Ignoring an invalid pending product action.');
+      return;
+    }
+    let target;
+    try {
+      const returnPath = params.get('return') || '/products.html';
+      if (!returnPath.startsWith('/') || returnPath.startsWith('//')) throw new Error('Invalid return path.');
+      target = new URL(returnPath, location.origin);
+      if (target.origin !== location.origin) throw new Error('Cross-origin return path.');
+    } catch (error) {
+      console.warn('Ignoring an invalid product action return path.', error);
+      target = new URL('/products.html', location.origin);
+    }
+    target.searchParams.set('gd_action', action);
+    target.searchParams.set('product_id', productId);
+    const quantity = params.get('quantity');
+    if (['rfq', 'cart'].includes(action) && quantity) target.searchParams.set('gd_quantity', quantity);
+    pendingActionHandled = true;
+    location.assign(target.href);
   }
 
   function setAuthMode(mode) {
@@ -791,10 +967,10 @@
   }
 
   if (page === 'customer') {
-    $('#catalog-search').addEventListener('submit', event => {
-      event.preventDefault();
-      loadCatalog($('#catalog-query').value.trim());
-    });
+    const pendingIntent = new URLSearchParams(location.search).get('intent');
+    if (['favorite', 'rfq', 'compare'].includes(pendingIntent)) {
+      setNotice($('#auth-status'), t('pendingActionPrompt'));
+    }
     $$('#auth-panel [data-auth-mode]').forEach(button => {
       button.addEventListener('click', () => setAuthMode(button.dataset.authMode));
     });
@@ -816,6 +992,7 @@
         });
         showCustomer(result);
         form.reset();
+        resumePendingAction();
       } catch (error) {
         console.error('Customer authentication failed.', error);
         setNotice($('#auth-status'), error.message, true);
@@ -849,6 +1026,10 @@
       event.preventDefault();
       const submit = $('button[type="submit"]', event.currentTarget);
       if (submit.disabled) return;
+      if (unavailableQuoteRows.length) {
+        setNotice($('#quote-status'), t('savedProductsUnavailable'), true);
+        return;
+      }
       if (!quoteItems.length) {
         setNotice($('#quote-status'), t('noItems'), true);
         return;
@@ -877,6 +1058,8 @@
           })
         });
         quoteItems = [];
+        unavailableQuoteRows = [];
+        persistQuoteDraft();
         renderQuote();
         form.reset();
         await loadProfile();
@@ -892,7 +1075,6 @@
       try {
         await api('/api/logout', { method: 'POST', body: '{}' });
         customer = null;
-        renderProducts(products, $('#product-results'));
         csrfToken = '';
         $('#account-panel').hidden = true;
         $('#auth-panel').hidden = false;
@@ -901,17 +1083,17 @@
         setNotice($('#quote-status'), error.message, true);
       }
     });
-    $('#catalog-query').addEventListener('input', () => {
-      window.clearTimeout($('#catalog-query')._timer);
-      $('#catalog-query')._timer = window.setTimeout(() => loadCatalog($('#catalog-query').value.trim()), 350);
+    restoreQuoteDraft().catch(error => {
+      console.error('Unable to restore the inquiry draft.', error);
+      setNotice($('#catalog-status'), error.message || t('searchError'), true);
     });
-    loadCatalog();
     api('/api/session').then(session => {
       if (!session.authenticated || session.accountType !== 'customer') return;
       csrfToken = session.csrfToken || '';
       return api('/api/profile').then(async profileResponse => {
         const user = profileResponse.profile;
-        showCustomer({ id: user.id, phone: user.phone, displayName: user.display_name, csrfToken });
+        showCustomer({ id: user.id, phone: user.phone, displayName: user.display_name, csrfToken }, profileResponse);
+        resumePendingAction();
       });
     }).catch(error => {
       console.error('Unable to restore the customer session.', error);
@@ -971,7 +1153,10 @@
     const lines = element('section', 'detail-section');
     lines.append(element('h4', '', t('items')));
     (order.items || []).forEach(item => {
-      lines.append(element('p', '', `${item.name || item.sku} · ${item.sku} · ${item.manufacturer_part_number || '—'} × ${item.quantity}`));
+      const price = item.quoted_unit_price && item.quote_currency
+        ? ` · ${item.quoted_unit_price} ${item.quote_currency}`
+        : '';
+      lines.append(element('p', '', `${item.name || item.sku} · ${item.sku} · ${item.manufacturer_part_number || '—'} × ${item.quantity}${price}`));
     });
     detail.append(lines);
     if (order.customer_note) {
@@ -998,7 +1183,9 @@
       }
       detail.append(history);
     }
-    const canReview = ['inquiry', 'procurement', 'logistics', 'manager'].includes(staffSession.role);
+    const canReview = staffSession.role === 'inquiry'
+      ? ['new', 'review'].includes(order.status)
+      : ['procurement', 'logistics', 'manager'].includes(staffSession.role);
     if (canReview) {
       const form = element('form', 'review-form');
       form.dataset.orderId = order.id;
@@ -1019,6 +1206,42 @@
         });
         form.append(checks);
       }
+      if (staffSession.role === 'inquiry') {
+        const quoteSection = element('section', 'detail-section quote-editor');
+        quoteSection.append(element('h4', '', t('quotePrices')));
+        quoteSection.append(element('p', 'small-note', t('quoteNeedsReview')));
+        (order.items || []).forEach(item => {
+          const row = element('div', 'quote-editor-line');
+          row.dataset.quoteProduct = item.product_id;
+          row.append(element('strong', '', `${item.name || item.sku} · ${item.sku} × ${item.quantity}`));
+          const priceLabel = element('label', 'form-field');
+          priceLabel.append(element('span', '', t('quoteUnitPrice')));
+          const priceInput = document.createElement('input');
+          priceInput.type = 'number';
+          priceInput.name = 'unitPrice';
+          priceInput.min = '0.01';
+          priceInput.max = '1000000000';
+          priceInput.step = '0.01';
+          priceInput.required = true;
+          priceInput.value = item.quoted_unit_price || '';
+          priceLabel.append(priceInput);
+          const currencyLabel = element('label', 'form-field');
+          currencyLabel.append(element('span', '', t('quoteCurrency')));
+          const currency = document.createElement('select');
+          currency.name = 'currency';
+          ['RUB', 'CNY', 'USD', 'EUR'].forEach(code => {
+            const option = document.createElement('option');
+            option.value = code;
+            option.textContent = code;
+            option.selected = code === (item.quote_currency || 'RUB');
+            currency.append(option);
+          });
+          currencyLabel.append(currency);
+          row.append(priceLabel, currencyLabel);
+          quoteSection.append(row);
+        });
+        form.append(quoteSection);
+      }
       if (['inquiry', 'manager'].includes(staffSession.role)) {
         form.append(field(t('staffNote'), 'staffNote', order.staff_note || '', 'textarea'));
       }
@@ -1029,8 +1252,8 @@
         select.name = 'status';
         const transitions = {
           new: ['review', 'declined'],
-          review: ['quoted', 'declined'],
-          quoted: ['confirmed', 'declined'],
+          review: ['declined'],
+          quoted: ['declined'],
           confirmed: ['closed'],
           declined: ['review', 'closed'],
           closed: []
@@ -1045,9 +1268,19 @@
         label.append(select);
         form.append(label);
       }
-      const save = element('button', 'button button-dark', staffSession.role === 'manager' ? t('updateStatus') : t('saveReview'));
-      save.type = 'submit';
-      form.append(save);
+      if (staffSession.role === 'inquiry') {
+        const save = element('button', 'button button-outline', t('saveQuoteDraft'));
+        save.type = 'submit';
+        save.dataset.quoteAction = 'save';
+        const send = element('button', 'button button-dark', t('sendQuote'));
+        send.type = 'submit';
+        send.dataset.quoteAction = 'send';
+        form.append(save, send);
+      } else {
+        const save = element('button', 'button button-dark', staffSession.role === 'manager' ? t('updateStatus') : t('saveReview'));
+        save.type = 'submit';
+        form.append(save);
+      }
       form.addEventListener('submit', submitStaffReview);
       detail.append(form);
     }
@@ -1077,6 +1310,15 @@
     const payload = {};
     if (staffSession.role === 'manager') {
       payload.status = new FormData(form).get('status');
+    } else if (staffSession.role === 'inquiry') {
+      payload.quote = {
+        items: $$('.quote-editor-line', form).map(row => ({
+          product_id: row.dataset.quoteProduct,
+          unit_price: $('input[name="unitPrice"]', row).value,
+          currency: $('select[name="currency"]', row).value
+        }))
+      };
+      if (event.submitter?.dataset.quoteAction === 'send') payload.status = 'quoted';
     } else if (staffSession.role === 'procurement' || staffSession.role === 'logistics') {
       const checks = {};
       $$('input[type="checkbox"]', form).forEach(input => { checks[input.name] = input.checked; });

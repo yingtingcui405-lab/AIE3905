@@ -30,7 +30,7 @@ python3 -m venv .venv
 - ERPNext：<http://localhost:8082>，用户名 `Administrator`。新密码保存在本机 `deployment/state/private.json` 的 `admin_password`；不要把该文件发给别人。
 - PIM：运行 `.venv/bin/python deployment/manage.py pim`，自动打开本机管理入口。
 
-环境准备完成后，日常双击项目根目录的 `启动独立站.bat`（Windows/WSL2）或 `启动独立站.command`（macOS），启动器会打开顾客门户并确保订单服务运行。首次启动会提示在本机为缺少的员工岗位创建账号，不会设置或显示默认密码。
+环境准备完成后，日常双击项目根目录的 `启动独立站.bat`（Windows/WSL2）或 `启动独立站.command`（macOS），启动器会打开个人主页 `http://localhost:8091/customer`，并确保订单（8092）与客服（8765）后端运行。员工从公司网站页脚“业务合作”进入工作台。首次启动会提示在本机为缺少的员工岗位创建账号，不会设置或显示默认密码。
 
 端口已被占用时，程序会停止并保留原服务。可在首次安装时指定新端口：
 
@@ -46,7 +46,7 @@ python3 -m venv .venv
 .venv/bin/python deployment/manage.py stop
 ```
 
-`start` 会启动公司网站和订单服务；`stop` 会停止这两个本机服务及对应 ERP Docker 项目，但保留数据库卷。
+`start` 会启动公司网站、订单与客服服务；`stop` 会停止这些本机服务及对应 ERP Docker 项目，但保留数据库卷。
 
 再次 `install` 会复用本次部署，不重复导入。首次中断后可重跑相同命令；已导入且完全一致的商品跳过，冲突停止。`stop` 保留数据库卷。
 

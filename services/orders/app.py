@@ -16,6 +16,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -29,14 +30,13 @@ WEB_ROOT = ROOT / "assets" / "modules" / "orders"
 DATABASE = Path(os.environ.get("ORDERS_DB", str(ROOT / "services" / "orders" / "state" / "orders.sqlite3")))
 CATALOG_BASE_URL = os.environ.get("CATALOG_BASE_URL", "http://127.0.0.1:8091").rstrip("/")
 MAIN_SITE_URL = os.environ.get("MAIN_SITE_URL", "http://localhost:8091").rstrip("/")
-SUPPORT_BASE_URL = os.environ.get("SUPPORT_BASE_URL", "http://127.0.0.1:8765").rstrip("/")
 SESSION_SECONDS = 7 * 24 * 60 * 60
 PBKDF2_ITERATIONS = 260_000
 ORDER_STATUSES = {"new", "review", "quoted", "confirmed", "declined", "closed"}
 STATUS_FLOW = {
     "new": {"review", "declined"},
     "review": {"quoted", "declined"},
-    "quoted": {"confirmed", "declined"},
+    "quoted": {"declined"},
     "confirmed": {"closed"},
     "declined": {"review", "closed"},
     "closed": set(),
@@ -52,6 +52,7 @@ TRACKING_STATUSES = {
     "delivered",
     "exception",
 }
+QUOTE_CURRENCIES = {"CNY", "EUR", "RUB", "USD"}
 STAFF_ROLES = {"inquiry", "procurement", "logistics", "manager"}
 INITIAL_STAFF = (
     ("inquiry", "xj", "询价"),
@@ -276,6 +277,50 @@ def order_line(product: dict[str, Any], quantity: object) -> dict[str, Any]:
     }
 
 
+def quoted_order_lines(items: list[dict[str, Any]], payload: object) -> list[dict[str, Any]]:
+    if not isinstance(payload, dict) or set(payload) != {"items"}:
+        raise ValueError("A quotation must contain prices for every requested item.")
+    quote_items = payload["items"]
+    if not isinstance(quote_items, list) or len(quote_items) != len(items):
+        raise ValueError("A quotation must contain prices for every requested item.")
+    quotes_by_id: dict[str, tuple[str, str]] = {}
+    for quote_item in quote_items:
+        if not isinstance(quote_item, dict) or set(quote_item) != {"product_id", "unit_price", "currency"}:
+            raise ValueError("Each quotation line must contain product_id, unit_price and currency.")
+        product_id = quote_item["product_id"]
+        if not isinstance(product_id, str) or product_id in quotes_by_id:
+            raise ValueError("Quotation products must be unique.")
+        raw_price = quote_item["unit_price"]
+        if isinstance(raw_price, bool) or not isinstance(raw_price, (str, int, float)):
+            raise ValueError("Enter a valid positive unit price.")
+        raw_price_text = str(raw_price)
+        if len(raw_price_text) > 32:
+            raise ValueError("Enter a valid positive unit price.")
+        try:
+            price = Decimal(raw_price_text)
+            rounded_price = price.quantize(Decimal("0.01"))
+        except InvalidOperation as error:
+            raise ValueError("Enter a valid positive unit price.") from error
+        if not price.is_finite() or price <= 0 or price > Decimal("1000000000"):
+            raise ValueError("Unit prices must be greater than zero and at most 1000000000.")
+        if price != rounded_price:
+            raise ValueError("Unit prices may contain no more than two decimal places.")
+        currency = quote_item["currency"]
+        if not isinstance(currency, str) or currency not in QUOTE_CURRENCIES:
+            raise ValueError("Choose a supported quotation currency.")
+        quotes_by_id[product_id] = (format(price, ".2f"), currency)
+    if set(quotes_by_id) != {item["product_id"] for item in items}:
+        raise ValueError("Quotation products must match the requested products.")
+    return [
+        {
+            **item,
+            "quoted_unit_price": quotes_by_id[item["product_id"]][0],
+            "quote_currency": quotes_by_id[item["product_id"]][1],
+        }
+        for item in items
+    ]
+
+
 def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode("ascii")).hexdigest()
 
@@ -293,7 +338,7 @@ class OrdersHandler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "same-origin")
         self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' data: https://server.arcgisonline.com; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'")
+        self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' data: https://server.arcgisonline.com https://tile.openstreetmap.org; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'")
         super().end_headers()
 
     def send_json(self, status: int, payload: object, headers: dict[str, str] | None = None) -> None:
@@ -452,23 +497,24 @@ class OrdersHandler(BaseHTTPRequestHandler):
                 if session:
                     self.staff_orders(query, session["role"])
             elif path == "/":
-                self.serve_file("index.html")
+                self.send_response(302)
+                self.send_header("Location", f"{MAIN_SITE_URL}/customer")
+                self.end_headers()
             elif path == "/staff":
-                self.serve_file("staff.html")
+                self.send_response(302)
+                self.send_header("Location", f"{MAIN_SITE_URL}/customer/staff")
+                self.end_headers()
             elif path == "/logistics":
-                self.serve_file("logistics.html")
+                self.send_response(302)
+                self.send_header("Location", f"{MAIN_SITE_URL}/logistics.html")
+                self.end_headers()
             elif path == "/support":
                 params = {key: query[key][0] for key in ("product_id", "lang") if key in query}
-                base = urllib.parse.urlsplit(SUPPORT_BASE_URL)
-                host = self.headers.get("Host", "").partition(":")[0].lower()
-                if base.hostname in {"localhost", "127.0.0.1"} and host in {"localhost", "127.0.0.1"}:
-                    # Keep top-level navigation same-site across the two local ports.
-                    authority = host if base.port is None else f"{host}:{base.port}"
-                    base = base._replace(netloc=authority)
+                target = f"{MAIN_SITE_URL}/support?" + urllib.parse.urlencode(params)
                 self.send_response(302)
-                self.send_header("Location", base.geturl() + "/customer?" + urllib.parse.urlencode(params))
+                self.send_header("Location", target)
                 self.end_headers()
-            elif path in {"/products.html", "/product.html", "/logistics.html"}:
+            elif path in {"/index.html", "/products.html", "/product.html", "/logistics.html"}:
                 target = f"{MAIN_SITE_URL}{path}{'?' + parsed.query if parsed.query else ''}"
                 self.send_response(302)
                 self.send_header("Location", target)
@@ -535,6 +581,11 @@ class OrdersHandler(BaseHTTPRequestHandler):
                 session = self.require_session("customer")
                 if session and self.check_origin() and self.check_csrf(session):
                     self.create_order(session["account_id"])
+            elif re.fullmatch(r"/api/orders/([A-Z0-9-]+)/accept", path):
+                session = self.require_session("customer")
+                if session and self.check_origin() and self.check_csrf(session):
+                    order_id = re.fullmatch(r"/api/orders/([A-Z0-9-]+)/accept", path).group(1)
+                    self.accept_order(order_id, session["account_id"])
             else:
                 self.send_json(404, {"error": "API endpoint not found."})
         except ValueError as error:
@@ -924,6 +975,55 @@ class OrdersHandler(BaseHTTPRequestHandler):
             "notice": "Inquiry received for staff review. This is not a confirmed order, payment, stock reservation, or shipment.",
         })
 
+    def accept_order(self, order_id: str, customer_id: str) -> None:
+        with connect() as connection:
+            row = connection.execute(
+                "SELECT customer_id,status,items_json FROM orders WHERE id=?",
+                (order_id,),
+            ).fetchone()
+            if not row or row["customer_id"] != customer_id:
+                self.send_json(404, {"error": "Quotation not found."})
+                return
+            if row["status"] not in {"quoted", "confirmed"}:
+                self.send_json(409, {"error": "This quotation is not ready to accept."})
+                return
+            items = json.loads(row["items_json"])
+            if not items or any(
+                not item.get("quoted_unit_price") or item.get("quote_currency") not in QUOTE_CURRENCIES
+                for item in items
+            ):
+                self.send_json(409, {"error": "The quotation is incomplete."})
+                return
+            if row["status"] == "confirmed":
+                self.send_json(200, {
+                    "id": order_id,
+                    "status": "confirmed",
+                    "unchanged": True,
+                    "notice": "This quotation was already accepted.",
+                })
+                return
+            updated_at = utc_now()
+            connection.execute(
+                "UPDATE orders SET status='confirmed',updated_at=? WHERE id=?",
+                (updated_at, order_id),
+            )
+            connection.execute(
+                "INSERT INTO order_audit(order_id,username,role,changes_json,created_at) VALUES(?,?,?,?,?)",
+                (
+                    order_id,
+                    customer_id,
+                    "customer",
+                    json.dumps({"status": {"from": "quoted", "to": "confirmed"}}, ensure_ascii=False),
+                    updated_at,
+                ),
+            )
+        self.send_json(200, {
+            "id": order_id,
+            "status": "confirmed",
+            "updatedAt": updated_at,
+            "notice": "Quotation accepted and order submitted. Payment and stock reservation are not included.",
+        })
+
     def staff_orders(self, query: dict[str, list[str]], role: str) -> None:
         status_filter = query.get("status", ["all"])[0]
         search = query.get("q", [""])[0].strip()[:100]
@@ -992,13 +1092,18 @@ class OrdersHandler(BaseHTTPRequestHandler):
         if role not in STAFF_ROLES:
             raise PermissionError("This staff role cannot update inquiries.")
         payload = self.read_json()
-        if set(payload) - {"status", "checks", "staffNote"}:
+        if set(payload) - {"status", "checks", "staffNote", "quote"}:
             raise ValueError("Order update contains unsupported fields.")
         if role == "manager":
-            if "checks" in payload or "status" not in payload:
-                raise PermissionError("Managers may change inquiry status but not department checks.")
-        elif "status" in payload:
-            raise PermissionError("Only managers can change inquiry status.")
+            if "checks" in payload or "quote" in payload or "status" not in payload:
+                raise PermissionError("Managers may change inquiry status but not department checks or quotations.")
+            if payload.get("status") == "quoted":
+                raise PermissionError("Only inquiry staff may send a quotation to the customer.")
+        elif role == "inquiry":
+            if "checks" in payload or payload.get("status", "quoted") != "quoted":
+                raise PermissionError("Inquiry staff may only prepare and send customer quotations.")
+        elif "status" in payload or "quote" in payload:
+            raise PermissionError("Only inquiry staff may provide quotations.")
         checks_payload = payload.get("checks", {})
         if not isinstance(checks_payload, dict) or set(checks_payload) - CHECK_KEYS or any(type(value) is not bool for value in checks_payload.values()):
             raise ValueError("Review checklist is invalid.")
@@ -1017,21 +1122,44 @@ class OrdersHandler(BaseHTTPRequestHandler):
         if "status" in payload and payload["status"] not in ORDER_STATUSES:
             raise ValueError("Unknown inquiry status.")
         with connect() as connection:
-            row = connection.execute("SELECT status,checks_json,staff_note FROM orders WHERE id=?", (order_id,)).fetchone()
+            row = connection.execute(
+                "SELECT status,checks_json,staff_note,items_json FROM orders WHERE id=?",
+                (order_id,),
+            ).fetchone()
             if not row:
                 self.send_json(404, {"error": "Inquiry not found."})
                 return
             current_checks = json.loads(row["checks_json"])
+            current_items = json.loads(row["items_json"])
             checks = {**current_checks, **checks_payload}
             status = payload.get("status", row["status"])
+            if role == "inquiry" and status == "quoted" and row["status"] != "review":
+                raise ValueError("Move the inquiry to review before sending a quotation.")
             if status != row["status"] and status not in STATUS_FLOW[row["status"]]:
                 raise ValueError(f"Cannot change status from {row['status']} to {status}.")
             if status in {"quoted", "confirmed"} and not all(checks.get(key, False) for key in CHECK_KEYS):
                 raise ValueError("Complete all five verification checks before quoting or confirming.")
+            updated_items = quoted_order_lines(current_items, payload["quote"]) if "quote" in payload else current_items
+            if status in {"quoted", "confirmed"} and any(
+                not item.get("quoted_unit_price") or item.get("quote_currency") not in QUOTE_CURRENCIES
+                for item in updated_items
+            ):
+                raise ValueError("Enter a price and currency for every item before quoting.")
+            if row["status"] == "quoted" and "quote" in payload:
+                raise ValueError("A quotation already sent to the customer cannot be edited.")
             staff_note = clean_text(payload.get("staffNote", row["staff_note"]), "Staff note", 1000, 0)
             changes: dict[str, object] = {}
             if status != row["status"]:
                 changes["status"] = {"from": row["status"], "to": status}
+            if updated_items != current_items:
+                changes["quote"] = [
+                    {
+                        "product_id": item["product_id"],
+                        "quoted_unit_price": item["quoted_unit_price"],
+                        "quote_currency": item["quote_currency"],
+                    }
+                    for item in updated_items
+                ]
             changed_checks = {
                 key: {"from": current_checks.get(key, False), "to": value}
                 for key, value in checks_payload.items()
@@ -1046,8 +1174,8 @@ class OrdersHandler(BaseHTTPRequestHandler):
                 return
             updated_at = utc_now()
             connection.execute(
-                "UPDATE orders SET status=?,checks_json=?,staff_note=?,updated_at=? WHERE id=?",
-                (status, json.dumps(checks), staff_note, updated_at, order_id),
+                "UPDATE orders SET status=?,checks_json=?,staff_note=?,items_json=?,updated_at=? WHERE id=?",
+                (status, json.dumps(checks), staff_note, json.dumps(updated_items, ensure_ascii=False), updated_at, order_id),
             )
             connection.execute(
                 "INSERT INTO order_audit(order_id,username,role,changes_json,created_at) VALUES(?,?,?,?,?)",

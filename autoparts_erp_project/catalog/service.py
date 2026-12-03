@@ -131,16 +131,19 @@ def public_media(m):
     keys=['media_id','hash','role','sort_order','version','kind','mime_type','url','thumbnail_url','srcset','scope','source_type','source','license','verified','alt_zh','alt_ru','updated_at','is_illustration','media_type','credit',*PHOTO_PUBLIC_FIELDS]
     d={k:copy.deepcopy(m.get(k)) for k in keys};d['info']={k:v for k,v in m.get('info',{}).items() if k in {'width','height','pages','duration_seconds'} and type(v) in {int,float}};return d
 
-def public_product(p,status,detail=False):
+def public_product(p,status,detail=False,compact=False):
     keys=['product_id','sku','name','names','brand','manufacturer_part_number','category_id','category_name','condition','uom','package_quantity','status','is_published','can_sell','source_type','updated_at','product_type']
-    result={k:copy.deepcopy(p.get(k)) for k in keys};result['names']={k:p.get('names',{}).get(k) for k in ['zh','ru']};result['main_image']=public_image(p.get('main_image'));result['fitment']=status
+    result={k:copy.deepcopy(p.get(k)) for k in keys};result['names']={k:p.get('names',{}).get(k) for k in ['zh','ru']}
+    if not compact:result['main_image']=public_image(p.get('main_image'))
+    result['fitment']=status
     price=p.get('price');result['price']={k:price.get(k) for k in ['amount','currency','price_list','updated_at']} if price else None
     result['order_rules']={k:p.get('order_rules',{}).get(k,1) for k in ['minimum_order_quantity','order_multiple']}
-    result['oe_references']=[{k:r.get(k) for k in ['oe_number','vehicle_manufacturer','reference_type','source_type','verification_status']} for r in p.get('oe_references',[])]
-    result['specifications']={k:v for k,v in p.get('specifications',{}).items() if k in SPEC_KEYS and isinstance(v,(str,int,float,bool))}
-    result['media']=[public_media(m) for m in p.get('media',[]) if isinstance(m,dict) and re.fullmatch(r'/media/[a-f0-9]{64}/original|/assets/catalog/gallery/[a-f0-9]{64}\.(?:webp|png|jpe?g)',m.get('url',''))];result['content_status']={k:p.get('content_status',{}).get(k) for k in ['revision','reviewed_at','missing_media','placeholder']}
-    result['positions']=sorted({r.get('position') for r in p.get('fitments',[]) if r.get('position')})
     result['availability']={k:p.get('availability',{}).get(k) for k in ['quantity_available','stock_status','estimated_availability','updated_at']}
+    if not compact:
+        result['oe_references']=[{k:r.get(k) for k in ['oe_number','vehicle_manufacturer','reference_type','source_type','verification_status']} for r in p.get('oe_references',[])]
+        result['specifications']={k:v for k,v in p.get('specifications',{}).items() if k in SPEC_KEYS and isinstance(v,(str,int,float,bool))}
+        result['media']=[public_media(m) for m in p.get('media',[]) if isinstance(m,dict) and re.fullmatch(r'/media/[a-f0-9]{64}/original|/assets/catalog/gallery/[a-f0-9]{64}\.(?:webp|png|jpe?g)',m.get('url',''))];result['content_status']={k:p.get('content_status',{}).get(k) for k in ['revision','reviewed_at','missing_media','placeholder']}
+        result['positions']=sorted({r.get('position') for r in p.get('fitments',[]) if r.get('position')})
     if detail:
         for k in ['manufacturer','packaging','weight_kg']:result[k]=copy.deepcopy(p.get(k))
         for k in ['description','warranty','returns_policy']:result[k]={lang:p.get(k,{}).get(lang) for lang in ['zh','ru']}
@@ -153,9 +156,23 @@ def public_product(p,status,detail=False):
         result['images']=[v for x in p.get('images',[]) if (v:=public_image(x))]
         result['oe_references']=[{k:r.get(k) for k in ['oe_number','vehicle_manufacturer','reference_type','source_type','verification_status','restriction_labels','qualifiers','usage_scope']} for r in p.get('oe_references',[])]
         result['fitments']=[{k:r.get(k) for k in ['position','qualifiers','fitment_status','year_from','year_to','production_from','production_to','year_precision','fitment_basis','application_basis','requires_restriction_review','source_type','restriction_labels','selection_evidence','installation_quantity','steering_layout','seat_count','equipment_code_raw','transmission_code','illustration','position_number','installation_assembly','catalogue_quantity_mark','vin_verified']}|{'vehicle':{k:r['vehicle'].get(k) for k in VEHICLE_KEYS+['cylinders','displacement_liters','displacement_cc','power_kw','power_kw_raw','power_hp','production_code','type_code','engine_code','displacement_l','transmission_code','body','body_style','drive','steering','market']}} for r in p.get('fitments',[])]
-    if p.get('gallery_match'):result['gallery_match']=copy.deepcopy(p['gallery_match'])
-    if 'image_fallbacks' in p:result['image_fallbacks']=[v for m in p['image_fallbacks'] if (v:=public_image(m))]
-    if p.get('_real_research'):
+    if not compact and p.get('gallery_match'):result['gallery_match']=copy.deepcopy(p['gallery_match'])
+    if compact:
+        for image in p.get('image_fallbacks',[]):
+            if not isinstance(image,dict):continue
+            url=image.get('url','')
+            if image.get('media_type') not in {'product_photo','packaging_photo','detail_photo'} or image.get('photo_verified') is not True:continue
+            if not re.fullmatch(r'/media/[a-f0-9]{64}/(?:original|thumb|small|medium|large)|/assets/catalog/gallery/[a-f0-9]{64}\.(?:webp|jpg|jpeg|png)',url):continue
+            if not image.get('actual_brand') or not image.get('actual_mpn') or not image.get('source'):continue
+            if image.get('scope')=='sku':
+                if image['actual_brand']!=p.get('brand') or image['actual_mpn']!=p.get('manufacturer_part_number'):continue
+            elif image.get('scope')!='reference' or not image.get('difference_zh') or not image.get('difference_ru'):continue
+            public=public_image(image)
+            if public:
+                result['image_fallbacks']=[public]
+                break
+    elif 'image_fallbacks' in p:result['image_fallbacks']=[v for m in p['image_fallbacks'] if (v:=public_image(m))]
+    if p.get('_real_research') and not compact:
         for k in ['inquiry_only','inquiry_unit','quantity_basis','normalized_mpn','application_coverage','oe_coverage','part_class','quality_status','data_verified_at','quality_policy','business_scope','fitment_verification']:
             result[k]=copy.deepcopy(p.get(k))
         result['provenance']={k:copy.deepcopy(p.get('provenance',{}).get(k)) for k in ['source_url','source_version','identity_status','rights_status','local_research_only','commercial_publish_allowed']}
@@ -261,10 +278,10 @@ class CatalogService:
         elif q['sort']=='updated_desc':items.sort(key=lambda pair:(pair[0].get('source_modified',''),pair[0]['product_id']),reverse=True)
         else:items.sort(key=lambda pair:(pair[0]['name'].casefold(),pair[0]['product_id']))
         return q,items
-    def list(self,query):
+    def list(self,query,compact=False):
         s=self.ensure();q,items=self.select(query,s);start=(q['page']-1)*q['page_size']
         facet=lambda key:[{'id':k,'count':v} for k,v in sorted(collections.Counter(p[key] for p,_ in items).items())]
-        return {'items':[public_product(p,f) for p,f in items[start:start+q['page_size']]],'pagination':{'page':q['page'],'page_size':q['page_size'],'total':len(items),'pages':math.ceil(len(items)/q['page_size'])},'facets':{'brands':facet('brand'),'categories':facet('category_id'),'stock':dict(collections.Counter(p['availability']['stock_status'] for p,_ in items))}},self.meta(s)
+        return {'items':[public_product(p,f,compact=compact) for p,f in items[start:start+q['page_size']]],'pagination':{'page':q['page'],'page_size':q['page_size'],'total':len(items),'pages':math.ceil(len(items)/q['page_size'])},'facets':{'brands':facet('brand'),'categories':facet('category_id'),'stock':dict(collections.Counter(p['availability']['stock_status'] for p,_ in items))}},self.meta(s)
     def detail(self,pid,query):
         s=self.ensure();q=validate_query(query);p=next((p for p in self.public_pool(s) if p['product_id']==pid),None)
         if not p:raise CatalogError(404,'PRODUCT_NOT_FOUND','Product not found or unavailable')
@@ -280,11 +297,12 @@ class CatalogService:
         s=self.ensure();pool=self.public_pool(s);key='brand' if kind=='brands' else 'category_id';counts=collections.Counter(p[key] for p in pool)
         names={p['category_id']:p['category_name'] for p in pool}
         return [{'id':v,'name':v if key=='brand' else names[v],'count':n} for v,n in sorted(counts.items())],self.meta(s)
-    def vehicles(self,query):
+    def vehicles(self,query,include_vehicles=True):
         q=validate_query(query);s=self.ensure();rows=s['vehicles']
-        makes=sorted({v['make'] for v in rows});models=sorted({v['model'] for v in rows if not q.get('make') or v['make']==q['make']})
-        scope=[v for v in rows if (not q.get('make') or v['make']==q['make']) and (not q.get('model') or v['model']==q['model'])]
-        years=sorted({y for v in scope for y in (range(v['year_from'],v['year_to']+1) if v.get('year_from') and v.get('year_to') else [n for n in [v.get('year_from'),v.get('year_to')] if n])},reverse=True)
-        engines=sorted({v['engine'] for v in scope if v.get('engine') and (not q.get('year') or within_catalogue_year(v,q['year']))})
-        selected=[{k:v.get(k) for k in VEHICLE_KEYS} for v in scope if (not q.get('year') or within_catalogue_year(v,q['year'])) and (not q.get('engine') or v['engine']==q['engine'])]
+        makes=sorted({v['make'] for v in rows})
+        models=sorted({v['model'] for v in rows if not q.get('make') or v['make']==q['make']}) if include_vehicles or q.get('make') else []
+        scope=[v for v in rows if (not q.get('make') or v['make']==q['make']) and (not q.get('model') or v['model']==q['model'])] if include_vehicles or q.get('make') else []
+        years=sorted({y for v in scope for y in (range(v['year_from'],v['year_to']+1) if v.get('year_from') and v.get('year_to') else [n for n in [v.get('year_from'),v.get('year_to')] if n])},reverse=True) if include_vehicles or q.get('model') else []
+        engines=sorted({v['engine'] for v in scope if v.get('engine') and (not q.get('year') or within_catalogue_year(v,q['year']))}) if include_vehicles or (q.get('model') and q.get('year')) else []
+        selected=[{k:v.get(k) for k in VEHICLE_KEYS} for v in scope if (not q.get('year') or within_catalogue_year(v,q['year'])) and (not q.get('engine') or v['engine']==q['engine'])] if include_vehicles else []
         return {'makes':makes,'models':models,'years':years,'engines':engines,'vehicles':selected},self.meta(s)

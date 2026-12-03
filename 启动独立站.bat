@@ -23,4 +23,4 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-start "" "http://localhost:8092/"
+start "" "http://localhost:8091/customer"
