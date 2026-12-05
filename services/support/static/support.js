@@ -5,8 +5,8 @@ const agent = document.body.dataset.mode === 'agent';
 const t = value => agent ? UI.t(value) : customerText(value);
 const language = () => agent ? 'zh-CN' : customerLanguage;
 const productId = new URLSearchParams(location.search).get('product_id');
-const storageKey = 'gdstar-support:'+lang+':'+(productId||'general');
-const states = {bot:t('机器人接待中'),waiting:t('等待人工接入'),human:t('人工接待中'),closed:t('咨询已结束')};
+const storageKey = () => 'gdstar-support:'+language().split('-')[0]+':'+(productId||'general');
+const states = {bot:'机器人接待中',waiting:'等待人工接入',human:'人工接待中',closed:'咨询已结束'};
 let configured=false;
 let csrf='', token='', sid='', current=null, busy=false, polling=false, pending=null;
 let items=[];
@@ -14,7 +14,7 @@ async function api(path, body) {
   const response = await fetch(UI.api('/api/support/'+path), {method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,Authorization:'Bearer '+token},body:body===undefined?undefined:JSON.stringify(body)});
   const data=await response.json();
   if(response.status===401&&agent)location.href=UI.url('login');
-  if(!response.ok) throw new Error(UI.failure(data));
+  if(!response.ok) throw new Error(agent ? UI.failure(data) : t(data.error || '请求失败，请重试或联系工作人员。'));
   return data;
 }
 function endpoint(action=''){return (agent?'agent/':'customer/')+sid+(action?'/'+action:'');}
@@ -25,7 +25,7 @@ function error(e){
 }
 function showProduct(panel, product){
   panel.replaceChildren();
-  if(product.error){panel.textContent=product.product_id+' · '+t(product.error);return;}
+  if(product.error){panel.textContent=product.product_id+' · '+t(product.error==='catalog_not_found'?'目录中未找到此商品。':'商品目录暂不可用，请稍后重试或转人工。');return;}
   const name=document.createElement('strong');
   name.textContent=product.names?.[language() === 'zh-CN' ? 'zh' : language()] || product.name;
   const number=document.createElement('div');
@@ -44,7 +44,7 @@ function showProduct(panel, product){
   panel.append(name,number,sku);
   if(product.detail_url){
     const link=document.createElement('a');
-    link.href=product.detail_url;link.target='_blank';link.rel='noopener';link.textContent=t('商品详情 ↗');
+    const target=new URL(product.detail_url,location.origin);target.searchParams.set('lang',language().split('-')[0]);link.href=target.pathname+target.search;link.target='_blank';link.rel='noopener';link.textContent=t('商品详情 ↗');
     panel.append(link);
   }
 }
@@ -113,7 +113,7 @@ function render(thread){
         label.textContent=t(({customer:agent?'顾客':'您',bot:'智能客服',human:'人工客服'})[m.role])+' · '+new Date(m.created_at).toLocaleTimeString(language(),{hour:'2-digit',minute:'2-digit'});
         box.append(label);
       }
-      const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=m.role==='system'?t(m.content):m.content;box.append(bubble);if(agent && m.role==='bot') box.append(answerEvidence(m.evidence));log.append(box);
+      const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=m.role==='system'?UI.system(m.content,language()):m.content;box.append(bubble);if(agent && m.role==='bot') box.append(answerEvidence(m.evidence));log.append(box);
     }
     log.dataset.signature=signature;
     if(nearBottom||!old||!old.startsWith(sid)) log.scrollTop=log.scrollHeight;
@@ -137,7 +137,7 @@ function renderList(){
   for(const row of visible){
     const button=document.createElement('button');button.className='thread'+(sid===row.id?' active':'');
     const title=document.createElement('strong');title.textContent=row.title||t('尚未提问的咨询');
-    const state=document.createElement('small');state.textContent=states[row.status]+' · #'+row.id.slice(0,8);
+    const state=document.createElement('small');state.textContent=t(states[row.status])+' · #'+row.id.slice(0,8);
     button.append(title,state);button.onclick=async()=>{
       if(busy)return;
       sid=row.id;pending=null;$('content').value='';$('error').textContent='';renderList();
@@ -155,8 +155,8 @@ async function refresh(){
 }
 async function newChat(){
   if(busy)return;
-  const data=await api('customer',{language:lang,...(productId===null?{}:{product_id:productId})});token=data.token;sid=data.thread.id;pending=null;
-  localStorage.setItem(storageKey,JSON.stringify({token,sid}));$('content').value='';$('error').textContent='';render(data.thread);
+  const data=await api('customer',{language:language(),...(productId===null?{}:{product_id:productId})});token=data.token;sid=data.thread.id;pending=null;
+  localStorage.setItem(storageKey(),JSON.stringify({token,sid}));$('content').value='';$('error').textContent='';render(data.thread);
 }
 $('compose').onsubmit=async event=>{
   event.preventDefault();if(busy||!sid)return;
@@ -256,6 +256,7 @@ async function init(){
         if(language()==='zh-CN')node.innerHTML=originals[i];
         else node.textContent=t(strings[i]);
       });
+      document.querySelectorAll('.customer-site-nav a, .customer-site-header [data-route]').forEach(link=>{const target=new URL(link.href,location.origin);target.searchParams.set('lang',language().split('-')[0]);link.href=target.pathname+target.search;});
       $('content').placeholder=t(placeholder);
       $('error').textContent='';
       if(current)render(current);else $('status').textContent=t('正在连接…');
@@ -263,8 +264,11 @@ async function init(){
     $('language').onchange=()=>{
       customerLanguage=$('language').value;
       localStorage.setItem('parts-language',customerLanguage);
+      localStorage.setItem('yx-language',customerLanguage.split('-')[0]);
+      localStorage.setItem('gd-lang',customerLanguage.split('-')[0]);
+      if(token&&sid)localStorage.setItem(storageKey(),JSON.stringify({token,sid}));
       const url=new URL(location.href);
-      if(url.searchParams.has('lang')){url.searchParams.set('lang',customerLanguage);history.replaceState(null,'',url);}
+      url.searchParams.set('lang',customerLanguage.split('-')[0]);history.replaceState(null,'',url);
       applyLanguage();
     };
     applyLanguage();
@@ -287,7 +291,7 @@ async function init(){
     await refresh();
   }else{
     $('new').onclick=()=>newChat().catch(error);
-    try{const saved=JSON.parse(localStorage.getItem(storageKey));if(saved){token=saved.token;sid=saved.sid;}}catch{}
+    try{const saved=JSON.parse(localStorage.getItem(storageKey()));if(saved){token=saved.token;sid=saved.sid;}}catch{}
     if(sid){try{render(await api(endpoint()));}catch(e){error(e);$('status').textContent=t('连接失败，可重试或新建咨询');}}
     else await newChat();
   }

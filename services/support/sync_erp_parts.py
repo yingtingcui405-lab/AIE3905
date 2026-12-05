@@ -1,5 +1,6 @@
 """Populate the local workbench from the published ERP Catalog and matching manufacturer records."""
 import json
+import argparse
 from contextlib import closing
 import math
 import os
@@ -15,6 +16,9 @@ def joined(values):
 
 
 def product_record(item, source):
+    if (source.get('sku'), source.get('product_id'), source.get('brand'), source.get('mpn')) != (
+            item.get('sku'), item.get('product_id'), item.get('brand'), item.get('manufacturer_part_number')):
+        raise ValueError('已发布目录与主档的商品身份不一致：' + str(item.get('sku')))
     vehicles = [row.get('vehicle') or {} for row in source['fitments']]
     specs = dict(source.get('specifications') or {})
     specs.update(source.get('dimensions') or {})
@@ -31,6 +35,8 @@ def product_record(item, source):
             raise ValueError('报价无效：' + item['sku'])
     return dict(
         sku=item['sku'], name=item['names'].get('zh') or item['name'], brand=item['brand'],
+        product_id=item['product_id'], manufacturer_part_number=item['manufacturer_part_number'],
+        names=item['names'], part_class=source.get('part_class'), category_id=item.get('category_id'),
         category=item['category_name'], specs='；'.join(fields),
         position=joined([row.get('position') for row in source['fitments']] +
                         [specs.get('installation_side'), specs.get('mounting_area')]),
@@ -42,7 +48,13 @@ def product_record(item, source):
         years=joined(f"{v.get('year_from') or '?'}–{v.get('year_to') or '?'}" for v in vehicles
                      if v.get('year_from') or v.get('year_to')),
         engine=joined(v.get('engine') for v in vehicles),
-        fitment_source=source['source_version'] + ' · http://127.0.0.1:8091/product.html?id=' + item['product_id'],
+        fitment_source=source['source_version'] + ' · /product.html?id=' + item['product_id'],
+        detail_url='/product.html?id=' + item['product_id'],
+        inquiry_unit=source.get('inquiry_unit'), quantity_basis=source.get('quantity_basis'),
+        technical_attributes=specs, oe_references=source.get('oe_references') or [],
+        fitments=source.get('fitments') or [], application_coverage=source.get('application_coverage'),
+        source_records=source.get('sources') or [], data_verified_at=source.get('verified_at'),
+        availability=item.get('availability'),
         install_notes='车型、年款和发动机为目录汇总。请按商品详情中的同一适配行核对具体车辆及限制条件。',
         fitment_status='unverified', is_example=False,
     )
@@ -53,10 +65,13 @@ def fetch_records():
     source_path = team / 'real_parts/data/master.sqlite'
     catalog = os.environ.get('CATALOG_BASE_URL', 'http://127.0.0.1:8091').rstrip('/')
     records = {}
+    seen = set()
     page = 1
     with closing(sqlite3.connect(source_path.as_uri() + '?mode=ro', uri=True)) as master:
         while True:
-            url = f'{catalog}/api/catalog/products?page_size=60&page={page}'
+            # Identity/publishing comes from the running Catalog; detailed source rows
+            # come from the same verified local master, not from cross-row summaries.
+            url = f'{catalog}/api/catalog/products?page_size=60&page={page}&compact=1'
             with urllib.request.urlopen(url, timeout=60) as response:
                 data = json.load(response)['data']
             pagination = data['pagination']
@@ -68,9 +83,10 @@ def fetch_records():
                 sku = item['sku']
                 row = master.execute('SELECT payload FROM product WHERE sku=?', (sku,)).fetchone()
                 source = json.loads(row[0]) if row else {}
-                if sku in records or source.get('product_id') != item['product_id']:
+                if sku.upper() in seen or source.get('product_id') != item['product_id']:
                     raise ValueError(f'ERP 与厂家主数据标识不一致：{sku}')
                 records[sku] = product_record(item, source)
+                seen.add(sku.upper())
             if page >= pagination['pages']:
                 break
             page += 1
@@ -151,4 +167,10 @@ def synchronize(db_path):
 
 
 if __name__ == '__main__':
-    print(synchronize(ROOT/'data/workbench.sqlite3'))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--db', type=Path, required=True,
+                        help='Existing support workbench.sqlite3 (use deployment/state/support/workbench.sqlite3)')
+    args = parser.parse_args()
+    if not args.db.is_file():
+        parser.error('Support database does not exist; start the support service first.')
+    print(json.dumps(synchronize(args.db.resolve()), ensure_ascii=False))

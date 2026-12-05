@@ -15,7 +15,7 @@ HOP_HEADERS = {'connection', 'keep-alive', 'proxy-authenticate', 'proxy-authoriz
                'te', 'trailer', 'transfer-encoding', 'upgrade'}
 SUPPORT_ASSETS = {'app.js', 'auth.js', 'support.js', 'support-i18n.js', 'styles.css',
                   'support.css', 'favicon.svg', 'shared.js', 'knowledge.js',
-                  'customer-language.js'}
+                  'customer-language.js', 'parts.js', 'parts.css'}
 PAGE_ROUTES = {
     '/account': ('orders', '/'), '/account/': ('orders', '/'),
     '/account/logistics': ('orders', '/logistics'), '/staff/orders': ('orders', '/staff'),
@@ -23,10 +23,12 @@ PAGE_ROUTES = {
     '/staff/support': ('support', '/agent'), '/staff/support/login': ('support', '/login'),
     '/staff/support/accounts': ('support', '/accounts'), '/staff/support/admin': ('support', '/'),
     '/staff/support/knowledge': ('support', '/knowledge'),
+    '/staff/support/parts': ('support', '/parts'),
 }
 LEGACY_SUPPORT_ROUTES = {
     '/agent': '/staff/support',
     '/knowledge': '/staff/support/knowledge',
+    '/parts': '/staff/support/parts',
     '/login': '/staff/support/login',
     '/accounts': '/staff/support/accounts',
 }

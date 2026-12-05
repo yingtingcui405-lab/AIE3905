@@ -303,6 +303,34 @@
   let quoteItems = [];
   let unavailableQuoteRows = [];
   const quoteDraftKey = 'gd-account-rfq-v1';
+  // Submission metadata belongs to the current purchase-list flow; source lists
+  // are imported by restoreQuoteDraft, not by the retired handoff mechanism.
+  const quoteRequestKey = 'gd-account-rfq-request-v1';
+  let inquirySubmission = {};
+  try {
+    const saved = JSON.parse(localStorage.getItem(quoteRequestKey) || '{}');
+    if (saved && typeof saved === 'object' && !Array.isArray(saved)) inquirySubmission = saved;
+  } catch (error) {
+    console.error('Unable to read inquiry submission metadata.', error);
+  }
+  function persistInquirySubmission() {
+    const form = document.querySelector('#quote-form');
+    if (form) {
+      const fields = Object.fromEntries(new FormData(form));
+      if (!fields.addressId && !profile && inquirySubmission.fields?.addressId) {
+        fields.addressId = inquirySubmission.fields.addressId;
+      }
+      inquirySubmission.fields = fields;
+    }
+    try { localStorage.setItem(quoteRequestKey, JSON.stringify(inquirySubmission)); }
+    catch (error) { console.error('Unable to save inquiry submission metadata.', error); }
+  }
+  function localValue(value) {
+    return typeof value === 'object' && value ? value[language] || value.en || '' : value || '';
+  }
+  function productName(product) {
+    return localValue(product.names) || localValue(product.name) || product.sku || '';
+  }
   let staffSession = null;
   let staffOrders = [];
   let selectedOrderId = '';
@@ -528,7 +556,6 @@
   }
 
   function renderQuote() {
-    saveDraft();
     const container = $('#quote-items');
     container.replaceChildren();
     $('#quote-count').textContent = String(quoteItems.length + unavailableQuoteRows.length);
@@ -635,7 +662,7 @@
     } catch (error) {
       console.error('Unable to read the selected map address.', error);
     }
-    const preferredValue = pendingAddressId || currentValue || inquiryDraft.fields?.addressId;
+    const preferredValue = pendingAddressId || currentValue || inquirySubmission.fields?.addressId;
     if ([...select.options].some(option => option.value === preferredValue)) {
       select.value = preferredValue;
       if (pendingAddressId) {
@@ -999,6 +1026,13 @@
   }
 
   if (page === 'customer') {
+    for (const [key, value] of Object.entries(inquirySubmission.fields || {})) {
+      if (!['addressId', 'identifier', 'note'].includes(key) || typeof value !== 'string') continue;
+      const input = $('#quote-form').elements.namedItem(key);
+      if (input && key !== 'addressId') input.value = value;
+    }
+    $('#quote-form').addEventListener('input', persistInquirySubmission);
+    $('#quote-form').addEventListener('change', persistInquirySubmission);
     const pendingIntent = new URLSearchParams(location.search).get('intent');
     if (['favorite', 'rfq', 'compare'].includes(pendingIntent)) {
       setNotice($('#auth-status'), t('pendingActionPrompt'));
@@ -1085,14 +1119,16 @@
           items: quoteItems.map(item => ({product_id: item.product_id, quantity: item.quantity}))
         };
         const fingerprint = JSON.stringify(payload);
-        if (inquiryDraft.fingerprint !== fingerprint) {
-          inquiryDraft.requestId = crypto.randomUUID(); inquiryDraft.fingerprint = fingerprint;
+        if (inquirySubmission.fingerprint !== fingerprint) {
+          inquirySubmission.requestId = crypto.randomUUID(); inquirySubmission.fingerprint = fingerprint;
         }
-        saveDraft();
+        persistInquirySubmission();
         const result = await api('/api/rfqs', {
-          method: 'POST', body: JSON.stringify({...payload, requestId: inquiryDraft.requestId})
+          method: 'POST', body: JSON.stringify({...payload, requestId: inquirySubmission.requestId})
         });
-        acknowledgeSubmission(payload.items, inquiryDraft.requestId);
+        inquirySubmission = {};
+        try { localStorage.removeItem(quoteRequestKey); }
+        catch (error) { console.error('Unable to clear completed inquiry metadata.', error); }
         quoteItems = [];
         unavailableQuoteRows = [];
         persistQuoteDraft();

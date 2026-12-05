@@ -1,0 +1,745 @@
+{
+  "schema_version": "gdstar.support-knowledge.v1",
+  "generated_at": "2026-12-05",
+  "language_policy": "Chinese main text plus equivalent short English and Russian references",
+  "articles": [
+    {
+      "key": "business-scope",
+      "suggested_id": "8255db4bacd0573d939e73afc929ad12",
+      "title": "业务范围与供货确认 / Product scope / Ассортимент",
+      "content": "中文\n现有公司资料重点介绍奔驰、宝马、保时捷、路虎配件，以及国际品牌件与 MENKMARI 自主品牌。品牌墙用于说明业务方向，不证明某件商品当前有货。具体品牌、件号、版本和可供情况应按商品及采购需求逐项核实。\n\nEnglish\nCompany materials focus on Mercedes-Benz, BMW, Porsche and Land Rover parts, international aftermarket brands and MENKMARI. A displayed brand does not prove that a particular item is currently available; confirm the exact brand, part number, version and supply conditions.\n\nРусский\nМатериалы компании выделяют запчасти Mercedes-Benz, BMW, Porsche и Land Rover, международные бренды и MENKMARI. Наличие бренда на сайте не подтверждает наличие конкретной детали; уточняйте бренд, артикул, версию и условия поставки.\n\n资料依据：GD-STAR 商品选型、采购服务及人工接待说明（2026-12-05 核对）。具体来源定位与使用限制随知识集存档。",
+      "model_enabled": true,
+      "languages": [
+        "zh",
+        "en",
+        "ru"
+      ],
+      "sources": [
+        {
+          "path": "js/company-content.js",
+          "lines": [
+            26,
+            29
+          ],
+          "locator": "faq1Body/product*Body",
+          "sha256": "ebbff9373cb415a2c586ced0a2620ec3153663f1395d69714c26e57e0bc5a92f"
+        }
+      ],
+      "limits": "Do not infer stock, distributorship authorization or a MENKMARI product identity from the brand wall.",
+      "verified_at": "2026-12-05",
+      "verification": "Local project source and code review; not a new manufacturer or enterprise-policy verification."
+    },
+    {
+      "key": "part-identifiers",
+      "suggested_id": "12b1dfe1ba62563083efa6f202ce4456",
+      "title": "SKU、厂家件号与 OE 编号 / Part numbers / Артикулы",
+      "content": "中文\nSKU 是本目录的商品编码，厂家件号（MPN）用于识别该品牌的具体产品。原厂商品展示自身原厂订货号；售后品牌商品保留自己的品牌件号，已核实 OE 另列为对照。OE 对照不等于无条件替换，也不会把售后品牌件变成汽车品牌原厂件。查询时保留前导零及完整后缀。\n\nEnglish\nSKU identifies the catalogue item; MPN identifies the manufacturer product. Genuine parts use their original ordering number. Aftermarket parts retain their own brand and MPN, with verified OE cross-references kept separately. An OE reference does not guarantee interchangeability or make an aftermarket part genuine. Keep leading zeros and suffixes.\n\nРусский\nSKU обозначает позицию каталога, MPN — изделие производителя. У оригинальной детали указан её заказной номер; у независимого бренда — собственный артикул и отдельно подтверждённые номера OE. Совпадение OE не гарантирует взаимозаменяемость. Сохраняйте начальные нули и суффиксы.\n\n资料依据：GD-STAR 商品选型、采购服务及人工接待说明（2026-12-05 核对）。具体来源定位与使用限制随知识集存档。",
+      "model_enabled": true,
+      "languages": [
+        "zh",
+        "en",
+        "ru"
+      ],
+      "sources": [
+        {
+          "path": "docs/团队整合指南.md",
+          "lines": [
+            90,
+            95
+          ],
+          "locator": "identity conventions",
+          "sha256": "5700b849498fa71ee765eb5b471ec8026d9019ee54c4b75502dd85a9e01db268"
+        },
+        {
+          "path": "services/support/knowledge_context.py",
+          "lines": [
+            7,
+            10
+          ],
+          "locator": "starter terminology",
+          "sha256": "f169116d1131fe66bf6f1884aedaa0de36ef5318411574fabbfeb33af9c6e69e"
+        }
+      ],
+      "limits": "No inferred cross-reference or automatic brand conversion.",
+      "verified_at": "2026-12-05",
+      "verification": "Local project source and code review; not a new manufacturer or enterprise-policy verification."
+    },
+    {
+      "key": "prepare-inquiry",
+      "suggested_id": "d1c10e585b7d574ca954566696bd3852",
+      "title": "询价需要哪些资料 / Inquiry checklist / Данные для запроса",
+      "content": "中文\n请提供完整品牌和厂家件号，或已知 OE 编号、配件名称；再说明所需数量和收货城市。车型专用件通常还需要车辆品牌、车型、生产年/月、发动机及相关装备信息。无法确定的字段可以明确说明；客服会据此继续核对，不按相似名称猜型号。\n\nEnglish\nProvide the brand and complete manufacturer part number, or the known OE number and part name, plus quantity and destination city. Vehicle-specific parts may also require make, model, production date, engine and equipment details. State any unknown information instead of guessing.\n\nРусский\nУкажите бренд и полный артикул производителя либо известный номер OE и название детали, количество и город доставки. Для модельных деталей могут потребоваться марка, модель, дата производства, двигатель и комплектация. Неизвестные сведения лучше отметить, чем угадывать.\n\n资料依据：GD-STAR 商品选型、采购服务及人工接待说明（2026-12-05 核对）。具体来源定位与使用限制随知识集存档。",
+      "model_enabled": true,
+      "languages": [
+        "zh",
+        "en",
+        "ru"
+      ],
+      "sources": [
+        {
+          "path": "js/company-content.js",
+          "lines": [
+            24,
+            26
+          ],
+          "locator": "journey1Body/faq2Body",
+          "sha256": "ebbff9373cb415a2c586ced0a2620ec3153663f1395d69714c26e57e0bc5a92f"
+        },
+        {
+          "path": "docs/团队整合指南.md",
+          "lines": [
+            90,
+            95
+          ],
+          "locator": "identity and fitment",
+          "sha256": "5700b849498fa71ee765eb5b471ec8026d9019ee54c4b75502dd85a9e01db268"
+        }
+      ],
+      "limits": "VIN may be requested by a human when necessary; the site does not perform VIN-level confirmation.",
+      "verified_at": "2026-12-05",
+      "verification": "Local project source and code review; not a new manufacturer or enterprise-policy verification."
+    },
+    {
+      "key": "catalog-fitment",
+      "suggested_id": "df4961440ccf55809655f59f0a81fbde",
+      "title": "厂家目录适配与 VIN 确认 / Fitment / Совместимость",
+      "content": "中文\n“厂家目录列出适配”表示商品资料中存在对应应用记录，不等于对某辆实车作了 VIN 级确认。选型应核对车型、发动机、生产月份及安装或装备限制。未列出的车型可能尚未采集或确认，不能直接判定适配或不适配；有疑问请转人工核查。\n\nEnglish\nA manufacturer catalogue application is not VIN-level confirmation for an individual vehicle. Check model, engine, production month, installation and equipment restrictions. An unlisted vehicle may be outside the collected scope; it is neither a confirmed match nor a confirmed exclusion.\n\nРусский\nПрименимость в каталоге производителя не является проверкой конкретного автомобиля по VIN. Сверьте модель, двигатель, месяц выпуска, место установки и ограничения комплектации. Отсутствие автомобиля в списке само по себе не доказывает ни совместимость, ни несовместимость.\n\n资料依据：GD-STAR 商品选型、采购服务及人工接待说明（2026-12-05 核对）。具体来源定位与使用限制随知识集存档。",
+      "model_enabled": true,
+      "languages": [
+        "zh",
+        "en",
+        "ru"
+      ],
+      "sources": [
+        {
+          "path": "docs/团队整合指南.md",
+          "lines": [
+            92,
+            95
+          ],
+          "locator": "detail and VIN boundary",
+          "sha256": "5700b849498fa71ee765eb5b471ec8026d9019ee54c4b75502dd85a9e01db268"
+        },
+        {
+          "path": "docs/系统架构.md",
+          "lines": [
+            31,
+            43
+          ],
+          "locator": "ERP/PIM application data",
+          "sha256": "2e7465906ecc0dbff17137a2a9a0a427be8431ae9a8994cb2ee32375dd85019e",
+          "prior_review_sha256": "44a55034e4df9e67cf02ebb26d1a1313cb1c8df9e877464119bceb93b21fe677",
+          "review_note": "Source rechecked after current migration documentation/navigation update; business claim unchanged."
+        }
+      ],
+      "limits": "Do not guarantee fitment or extend open-ended historical dates to current production.",
+      "verified_at": "2026-12-05",
+      "verification": "Local project source and code review; not a new manufacturer or enterprise-policy verification."
+    },
+    {
+      "key": "version-side-equipment",
+      "suggested_id": "c9cfe128c6a256bca69d2d1750b6b424",
+      "title": "版本、左右侧与装备限制 / Version restrictions / Ограничения версии",
+      "content": "中文\n相同母号、相似外形或同一车型名称，不代表不同颜色、左右侧、材料、接口、容量或地区包装的商品相同。请核对完整件号后缀及详情里的安装位置和装备限制。不同 Defender 代际等同名车型也不能混用；厂家未提供的年份或配置不得推测补齐。\n\nEnglish\nA shared base number, similar appearance or model name does not make colour, side, material, connector, capacity or market-package variants identical. Check the full suffix and installation/equipment restrictions. Do not mix generations of vehicles with the same name or invent missing dates.\n\nРусский\nОбщий базовый номер, похожий вид или название модели не означают одинаковую сторону, цвет, материал, разъём, объём или упаковку. Проверяйте полный суффикс, место установки и комплектацию. Не смешивайте поколения автомобилей с одинаковым названием.\n\n资料依据：GD-STAR 商品选型、采购服务及人工接待说明（2026-12-05 核对）。具体来源定位与使用限制随知识集存档。",
+      "model_enabled": true,
+      "languages": [
+        "zh",
+        "en",
+        "ru"
+      ],
+      "sources": [
+        {
+          "path": "docs/团队整合指南.md",
+          "lines": [
+            90,
+            95
+          ],
+          "locator": "preserve version suffixes; inspect detail",
+          "sha256": "5700b849498fa71ee765eb5b471ec8026d9019ee54c4b75502dd85a9e01db268"
+        },
+        {
+          "path": "README.md",
+          "lines": [
+            258,
+            258
+          ],
+          "locator": "Identity contract: preserve full part number, packaging, colour and left/right suffixes",
+          "sha256": "5ee1e8d48cb88351606a016b33bc11369d9cee5d74ef6c4e1d7229fa73e555f0",
+          "prior_review_sha256": "85521453f591c13eb57a72cb772f8e2c1e86cd7a7f929cd646d3270b1505e605",
+          "review_note": "2026-12-05 Release download banner added above existing README; referenced source text and knowledge content unchanged.",
+          "review_history": [
+            {
+              "sha256": "21485c93f5943d176ba47cc6ade43307853d0346dd7d0bda3e71de723c64e362",
+              "lines": [
+                160,
+                164
+              ],
+              "locator": "professional master and gallery identity",
+              "review_note": "Source rechecked after current migration documentation/navigation update; business claim unchanged."
+            },
+            {
+              "sha256": "6afb79925f1a89d7d82c468f00f783051e4293f690aa0209bdf736bab9e7a1db",
+              "lines": [
+                254,
+                254
+              ],
+              "locator": "Identity contract: preserve full part number, packaging, colour and left/right suffixes",
+              "review_note": "Rechecked against the revised recipient installation/handoff documentation on 2026-12-05. Source line locations and file checksum updated only; knowledge title, body and business claims unchanged."
+            }
+          ]
+        }
+      ],
+      "limits": "This is a verification rule, not new application data for any SKU.",
+      "verified_at": "2026-12-05",
+      "verification": "Local project source and code review; not a new manufacturer or enterprise-policy verification."
+    },
+    {
+      "key": "unknown-price-stock",
+      "suggested_id": "6483b527dc9b5c4c8984c5a5ac2fa80f",
+      "title": "价格、库存未知如何理解 / Price and stock / Цена и наличие",
+      "content": "中文\n目录价格或库存为空表示尚未取得可确认的企业经营数据，不表示售价为零、库存为零、有现货或已售罄。请用商品件号和数量提交采购需求，等待员工核实报价及供货。其他网站参考价格、制造商目录数据和图库照片都不能替代粤之星实际报价或库存。\n\nEnglish\nAn empty price or stock field means that confirmed business data is unavailable. It does not mean zero price, zero stock, in stock or sold out. Submit the item and quantity for staff verification. Other shops’ prices, manufacturer catalogues and photos are not GD-STAR quotations or inventory.\n\nРусский\nПустые поля цены и остатка означают отсутствие подтверждённых данных, а не нулевую цену, отсутствие или наличие товара. Отправьте артикул и количество для проверки сотрудником. Цены других магазинов, каталоги и фотографии не заменяют предложение и остаток GD-STAR.\n\n资料依据：GD-STAR 商品选型、采购服务及人工接待说明（2026-12-05 核对）。具体来源定位与使用限制随知识集存档。",
+      "model_enabled": true,
+      "languages": [
+        "zh",
+        "en",
+        "ru"
+      ],
+      "sources": [
+        {
+          "path": "docs/团队整合指南.md",
+          "lines": [
+            94,
+            97
+          ],
+          "locator": "null values and business boundary",
+          "sha256": "5700b849498fa71ee765eb5b471ec8026d9019ee54c4b75502dd85a9e01db268"
+        },
+        {
+          "path": "README.md",
+          "lines": [
+            260,
+            260
+          ],
+          "locator": "Unknown commercial values are not zero or in-stock",
+          "sha256": "5ee1e8d48cb88351606a016b33bc11369d9cee5d74ef6c4e1d7229fa73e555f0",
+          "prior_review_sha256": "85521453f591c13eb57a72cb772f8e2c1e86cd7a7f929cd646d3270b1505e605",
+          "review_note": "2026-12-05 Release download banner added above existing README; referenced source text and knowledge content unchanged.",
+          "review_history": [
+            {
+              "sha256": "21485c93f5943d176ba47cc6ade43307853d0346dd7d0bda3e71de723c64e362",
+              "lines": [
+                85,
+                85
+              ],
+              "locator": "staff verification",
+              "review_note": "Source rechecked after current migration documentation/navigation update; business claim unchanged."
+            },
+            {
+              "sha256": "6afb79925f1a89d7d82c468f00f783051e4293f690aa0209bdf736bab9e7a1db",
+              "lines": [
+                256,
+                256
+              ],
+              "locator": "Unknown commercial values are not zero or in-stock",
+              "review_note": "Rechecked against the revised recipient installation/handoff documentation on 2026-12-05. Source line locations and file checksum updated only; knowledge title, body and business claims unchanged."
+            }
+          ]
+        }
+      ],
+      "limits": "Do not substitute reference prices or infer availability from product publication.",
+      "verified_at": "2026-12-05",
+      "verification": "Local project source and code review; not a new manufacturer or enterprise-policy verification."
+    },
+    {
+      "key": "inquiry-quantity-unit",
+      "suggested_id": "82b3e8969fd05bd0b594b519252f723f",
+      "title": "询价单位与包装数量 / Units / Единицы и упаковка",
+      "content": "中文\n询价数量按当前商品详情中登记的询价单位填写，如个、支或瓶。系统询价单位与厂家每盒数量、整箱数量、最小订购量及安装用量是不同概念。1 L 是净容量，不代表一箱；一个制动盘也不自动等于一套或整车份。未确认的包装及换算关系应由员工进一步核实。\n\nEnglish\nEnter quantity using the inquiry unit shown for the product. This is separate from manufacturer pack size, carton quantity, minimum order and installation quantity. One litre is net capacity, not a carton; one brake disc is not automatically a set or a vehicle set. Confirm undocumented packaging separately.\n\nРусский\nУказывайте количество в единице запроса, указанной у товара. Она отличается от количества в упаковке, коробке, минимального заказа и расхода при установке. Один литр — объём, а один тормозной диск не обязательно комплект. Неподтверждённую упаковку уточняет сотрудник.\n\n资料依据：GD-STAR 商品选型、采购服务及人工接待说明（2026-12-05 核对）。具体来源定位与使用限制随知识集存档。",
+      "model_enabled": true,
+      "languages": [
+        "zh",
+        "en",
+        "ru"
+      ],
+      "sources": [
+        {
+          "path": "docs/团队整合指南.md",
+          "lines": [
+            94,
+            94
+          ],
+          "locator": "inquiry_unit contract",
+          "sha256": "5700b849498fa71ee765eb5b471ec8026d9019ee54c4b75502dd85a9e01db268"
+        },
+        {
+          "path": "README.md",
+          "lines": [
+            169,
+            170
+          ],
+          "locator": "ERP inquiry unit and structured professional master",
+          "sha256": "5ee1e8d48cb88351606a016b33bc11369d9cee5d74ef6c4e1d7229fa73e555f0",
+          "prior_review_sha256": "85521453f591c13eb57a72cb772f8e2c1e86cd7a7f929cd646d3270b1505e605",
+          "review_note": "2026-12-05 Release download banner added above existing README; referenced source text and knowledge content unchanged.",
+          "review_history": [
+            {
+              "sha256": "21485c93f5943d176ba47cc6ade43307853d0346dd7d0bda3e71de723c64e362",
+              "lines": [
+                160,
+                164
+              ],
+              "locator": "professional master structure",
+              "review_note": "Source rechecked after current migration documentation/navigation update; business claim unchanged."
+            },
+            {
+              "sha256": "6afb79925f1a89d7d82c468f00f783051e4293f690aa0209bdf736bab9e7a1db",
+              "lines": [
+                165,
+                166
+              ],
+              "locator": "ERP inquiry unit and structured professional master",
+              "review_note": "Rechecked against the revised recipient installation/handoff documentation on 2026-12-05. Source line locations and file checksum updated only; knowledge title, body and business claims unchanged."
+            }
+          ]
+        }
+      ],
+      "limits": "Unit definitions are system/project configuration unless the product record cites manufacturer evidence; do not invent pack factors.",
+      "verified_at": "2026-12-05",
+      "verification": "Local project source and code review; not a new manufacturer or enterprise-policy verification."
+    },
+    {
+      "key": "purchase-request-flow",
+      "suggested_id": "7dd026dcb8ed5925a314c064e39ab2b1",
+      "title": "采购申请与员工报价 / Request and quotation / Запрос и предложение",
+      "content": "中文\n在目录选好商品后，将购物车或询价清单导入个人主页，登录并填写数量、地址和备注后提交采购申请。提交时会重新核对商品资料，员工再确认适配、供货和逐项报价。提交成功前保留草稿；未成功时可以检查提示并重试，不需要为同一清单重复提交第二次询价。\n\nEnglish\nSelect parts, import the cart or inquiry list into your personal page, sign in and submit quantities, delivery details and notes. The server rechecks product data before staff review and line-by-line quotation. Keep the draft until submission succeeds; a failed request can be retried.\n\nРусский\nВыберите детали, перенесите корзину или список в личный кабинет, войдите и отправьте количество, адрес и примечание. Сервер повторно проверит товары, затем сотрудники уточнят поставку и цену по строкам. Черновик сохраняется до успешной отправки; ошибку можно исправить и повторить запрос.\n\n资料依据：GD-STAR 商品选型、采购服务及人工接待说明（2026-12-05 核对）。具体来源定位与使用限制随知识集存档。",
+      "model_enabled": true,
+      "languages": [
+        "zh",
+        "en",
+        "ru"
+      ],
+      "sources": [
+        {
+          "path": "README.md",
+          "lines": [
+            183,
+            184
+          ],
+          "locator": "Customer request, staff quotation and acceptance route",
+          "sha256": "5ee1e8d48cb88351606a016b33bc11369d9cee5d74ef6c4e1d7229fa73e555f0",
+          "prior_review_sha256": "85521453f591c13eb57a72cb772f8e2c1e86cd7a7f929cd646d3270b1505e605",
+          "review_note": "2026-12-05 Release download banner added above existing README; referenced source text and knowledge content unchanged.",
+          "review_history": [
+            {
+              "sha256": "21485c93f5943d176ba47cc6ade43307853d0346dd7d0bda3e71de723c64e362",
+              "lines": [
+                85,
+                85
+              ],
+              "locator": "current customer route",
+              "review_note": "Source rechecked after current migration documentation/navigation update; business claim unchanged."
+            },
+            {
+              "sha256": "6afb79925f1a89d7d82c468f00f783051e4293f690aa0209bdf736bab9e7a1db",
+              "lines": [
+                179,
+                180
+              ],
+              "locator": "Customer request, staff quotation and acceptance route",
+              "review_note": "Rechecked against the revised recipient installation/handoff documentation on 2026-12-05. Source line locations and file checksum updated only; knowledge title, body and business claims unchanged."
+            }
+          ]
+        },
+        {
+          "path": "services/orders/README.md",
+          "lines": [
+            35,
+            55
+          ],
+          "locator": "Purchase requests and quotations",
+          "sha256": "50f151e81b3d7e4146fa161ac7b70c8f3ad2eb576a4ad46b9182bb8032895fd6"
+        }
+      ],
+      "limits": "Use current account procurement workflow, not obsolete handoff storage keys.",
+      "verified_at": "2026-12-05",
+      "verification": "Local project source and code review; not a new manufacturer or enterprise-policy verification."
+    },
+    {
+      "key": "quotation-confirmation",
+      "suggested_id": "b1fdd640a0795e90af397515ea21b351",
+      "title": "确认报价后会发生什么 / Quote acceptance / Подтверждение предложения",
+      "content": "中文\n员工报价返回后，顾客可把报价加入报价购物车并确认。确认报价表示记录您接受本次报价，不代表已经付款、预留库存、开具发票或安排运输。后续供货、结算和发运仍需业务人员按实际订单确认。\n\nEnglish\nAfter staff quote, the customer can place the quote in the quotation cart and confirm it. This records acceptance; it does not mean payment, stock reservation, an invoice or transport booking has been completed. Staff must confirm fulfilment and settlement separately.\n\nРусский\nПосле получения цены клиент может добавить предложение в корзину и подтвердить его. Это фиксирует согласие, но не списывает оплату, не резервирует остаток и не создаёт автоматически счета или заказ перевозчику. Исполнение и расчёты подтверждаются отдельно.\n\n资料依据：GD-STAR 商品选型、采购服务及人工接待说明（2026-12-05 核对）。具体来源定位与使用限制随知识集存档。",
+      "model_enabled": true,
+      "languages": [
+        "zh",
+        "en",
+        "ru"
+      ],
+      "sources": [
+        {
+          "path": "README.md",
+          "lines": [
+            175,
+            175
+          ],
+          "locator": "Quotation acceptance without payment, inventory reservation or ERP sales documents",
+          "sha256": "5ee1e8d48cb88351606a016b33bc11369d9cee5d74ef6c4e1d7229fa73e555f0",
+          "prior_review_sha256": "85521453f591c13eb57a72cb772f8e2c1e86cd7a7f929cd646d3270b1505e605",
+          "review_note": "2026-12-05 Release download banner added above existing README; referenced source text and knowledge content unchanged.",
+          "review_history": [
+            {
+              "sha256": "21485c93f5943d176ba47cc6ade43307853d0346dd7d0bda3e71de723c64e362",
+              "lines": [
+                166,
+                166
+              ],
+              "locator": "purchase and quotation business boundary",
+              "review_note": "Source rechecked after current migration documentation/navigation update; business claim unchanged."
+            },
+            {
+              "sha256": "6afb79925f1a89d7d82c468f00f783051e4293f690aa0209bdf736bab9e7a1db",
+              "lines": [
+                171,
+                171
+              ],
+              "locator": "Quotation acceptance without payment, inventory reservation or ERP sales documents",
+              "review_note": "Rechecked against the revised recipient installation/handoff documentation on 2026-12-05. Source line locations and file checksum updated only; knowledge title, body and business claims unchanged."
+            }
+          ]
+        },
+        {
+          "path": "services/orders/README.md",
+          "lines": [
+            35,
+            55
+          ],
+          "locator": "quotation acceptance",
+          "sha256": "50f151e81b3d7e4146fa161ac7b70c8f3ad2eb576a4ad46b9182bb8032895fd6"
+        }
+      ],
+      "limits": "Acceptance record is not proof of payment, reserved inventory or guaranteed fulfilment.",
+      "verified_at": "2026-12-05",
+      "verification": "Local project source and code review; not a new manufacturer or enterprise-policy verification."
+    },
+    {
+      "key": "photo-reference",
+      "suggested_id": "3290b0ac75a35ee09a41da60bce12577",
+      "title": "商品实拍与参考照片 / Reference photos / Справочные фото",
+      "content": "中文\n商品图片可能是当前件号实拍，也可能是已标注的相近型号或同类实物参考照片。参考照片用于帮助理解结构，不能替代当前商品的品牌、完整件号、左右侧、颜色、接口及规格核对。尺寸图和装配图属于技术资料，不是实物主图。\n\nEnglish\nImages may show the exact part or a labelled similar-model/type reference photograph. A reference helps explain structure but does not replace checks of brand, full part number, side, colour, connector and specifications. Dimension and assembly drawings are technical material, not product photographs.\n\nРусский\nИзображение может быть фотографией точной детали или отмеченным справочным фото близкой модели/типа. Справочное фото помогает понять конструкцию, но не заменяет сверку бренда, артикула, стороны, цвета, разъёма и характеристик. Чертежи относятся к техническим материалам.\n\n资料依据：GD-STAR 商品选型、采购服务及人工接待说明（2026-12-05 核对）。具体来源定位与使用限制随知识集存档。",
+      "model_enabled": true,
+      "languages": [
+        "zh",
+        "en",
+        "ru"
+      ],
+      "sources": [
+        {
+          "path": "docs/团队整合指南.md",
+          "lines": [
+            93,
+            95
+          ],
+          "locator": "photo identity",
+          "sha256": "5700b849498fa71ee765eb5b471ec8026d9019ee54c4b75502dd85a9e01db268"
+        },
+        {
+          "path": "docs/系统架构.md",
+          "lines": [
+            61,
+            66
+          ],
+          "locator": "gallery files and controlled outputs",
+          "sha256": "2e7465906ecc0dbff17137a2a9a0a427be8431ae9a8994cb2ee32375dd85019e",
+          "prior_review_sha256": "44a55034e4df9e67cf02ebb26d1a1313cb1c8df9e877464119bceb93b21fe677",
+          "review_note": "Source rechecked after current migration documentation/navigation update; business claim unchanged."
+        }
+      ],
+      "limits": "Never claim a reference photograph proves the exact product appearance or available stock.",
+      "verified_at": "2026-12-05",
+      "verification": "Local project source and code review; not a new manufacturer or enterprise-policy verification."
+    },
+    {
+      "key": "source-currentness",
+      "suggested_id": "ab8ecc118df75226930dca794c7112ae",
+      "title": "资料来源、版本与采集范围 / Sources / Источники",
+      "content": "中文\n商品详情应结合资料来源、核验时间、市场版本和已声明的采集范围阅读。官方目录应用、技术规格、OE 对照和企业经营数据各有不同依据；一个字段有来源不代表其他字段也已确认。来源暂时打不开时可查归档证据，争议或缺失内容交人工复核。\n\nEnglish\nRead product details together with their source, verification date, market/version and collected scope. Applications, specifications, OE references and business data require separate evidence. Evidence for one field does not confirm all fields. Archived evidence can support review when a source is temporarily unavailable.\n\nРусский\nУчитывайте источник, дату проверки, рынок/версию и охват собранных данных. Применимость, характеристики, OE и коммерческие данные имеют разные основания. Подтверждение одного поля не подтверждает все остальные; при недоступности источника можно проверить архивные материалы.\n\n资料依据：GD-STAR 商品选型、采购服务及人工接待说明（2026-12-05 核对）。具体来源定位与使用限制随知识集存档。",
+      "model_enabled": true,
+      "languages": [
+        "zh",
+        "en",
+        "ru"
+      ],
+      "sources": [
+        {
+          "path": "README.md",
+          "lines": [
+            170,
+            171
+          ],
+          "locator": "Professional source data and adapter identity/version checks",
+          "sha256": "5ee1e8d48cb88351606a016b33bc11369d9cee5d74ef6c4e1d7229fa73e555f0",
+          "prior_review_sha256": "85521453f591c13eb57a72cb772f8e2c1e86cd7a7f929cd646d3270b1505e605",
+          "review_note": "2026-12-05 Release download banner added above existing README; referenced source text and knowledge content unchanged.",
+          "review_history": [
+            {
+              "sha256": "21485c93f5943d176ba47cc6ade43307853d0346dd7d0bda3e71de723c64e362",
+              "lines": [
+                160,
+                164
+              ],
+              "locator": "professional master and adapter checks",
+              "review_note": "Source rechecked after current migration documentation/navigation update; business claim unchanged."
+            },
+            {
+              "sha256": "6afb79925f1a89d7d82c468f00f783051e4293f690aa0209bdf736bab9e7a1db",
+              "lines": [
+                166,
+                167
+              ],
+              "locator": "Professional source data and adapter identity/version checks",
+              "review_note": "Rechecked against the revised recipient installation/handoff documentation on 2026-12-05. Source line locations and file checksum updated only; knowledge title, body and business claims unchanged."
+            }
+          ]
+        },
+        {
+          "path": "docs/团队整合指南.md",
+          "lines": [
+            92,
+            95
+          ],
+          "locator": "detail scope",
+          "sha256": "5700b849498fa71ee765eb5b471ec8026d9019ee54c4b75502dd85a9e01db268"
+        }
+      ],
+      "limits": "No claim of complete coverage or current lifecycle based only on identity verification.",
+      "verified_at": "2026-12-05",
+      "verification": "Local project source and code review; not a new manufacturer or enterprise-policy verification."
+    },
+    {
+      "key": "handoff-human",
+      "suggested_id": "41068251edc85e7aa94369a0aff8d2f0",
+      "title": "如何转人工客服 / Human support / Оператор",
+      "content": "中文\n顾客可以点击“转人工”申请接待；涉及投诉、退款等需要业务判断的问题也会进入人工队列。客服接入后，机器人暂停回复，客服可查看会话和商品上下文。人工结束接待或交回机器人由坐席操作；没有接入时不能承诺客服已在线或给出固定响应时间。\n\nEnglish\nUse “Talk to an agent” to request human assistance. Complaints, refunds and similar cases need staff review. Once an agent takes over, automated replies pause and the agent can read the conversation and product context. Waiting status does not guarantee that an agent is online or a response deadline.\n\nРусский\nНажмите «Позвать оператора» для запроса помощи. Жалобы, возвраты и подобные вопросы требуют сотрудника. После принятия обращения автоматические ответы приостанавливаются; оператор видит переписку и товар. Статус ожидания не гарантирует присутствие оператора или срок ответа.\n\n资料依据：GD-STAR 商品选型、采购服务及人工接待说明（2026-12-05 核对）。具体来源定位与使用限制随知识集存档。",
+      "model_enabled": true,
+      "languages": [
+        "zh",
+        "en",
+        "ru"
+      ],
+      "sources": [
+        {
+          "path": "services/support/support.py",
+          "lines": [
+            185,
+            191
+          ],
+          "locator": "keyword handoff",
+          "sha256": "d9c956b7c783de6a389dffc0d5122c2eec25749d3e29db7d55ad72ae19be68c5"
+        },
+        {
+          "path": "services/support/static/agent.html",
+          "lines": [
+            3,
+            4
+          ],
+          "locator": "claim/resume/close UI",
+          "sha256": "289ff9bb2b9e243644ed594e78bddcce69e088eaa7c358875e0978456c2e8a06"
+        }
+      ],
+      "limits": "Do not invent staffed hours or SLA; asking for refund is not approving refund.",
+      "verified_at": "2026-12-05",
+      "verification": "Local project source and code review; not a new manufacturer or enterprise-policy verification."
+    },
+    {
+      "key": "shipping-confirmation",
+      "suggested_id": "e34756c099e453b6a0f2d59cd30895b7",
+      "title": "运输费用、时效与路线 / Shipping / Доставка",
+      "content": "中文\n运费和运输时间取决于商品组合、目的城市、运输方式及确认的物流方案，目前不提供对所有商品统一适用的承诺。页面上的仓点、路线和时效演示属于辅助信息；员工手动填写的物流状态也不等于承运商实时追踪。请让业务人员确认具体安排。\n\nEnglish\nFreight cost and delivery time depend on the goods, destination, transport method and agreed plan. Map routes and lead-time demonstrations are indicative, and manually entered status is not live carrier tracking. Ask staff to confirm the actual arrangement.\n\nРусский\nСтоимость и срок зависят от состава груза, города, способа перевозки и согласованного плана. Маршруты и сроки на карте являются ориентировочными, а вручную введённый статус не заменяет отслеживание перевозчика. Фактические условия уточняйте у сотрудника.\n\n资料依据：GD-STAR 商品选型、采购服务及人工接待说明（2026-12-05 核对）。具体来源定位与使用限制随知识集存档。",
+      "model_enabled": true,
+      "languages": [
+        "zh",
+        "en",
+        "ru"
+      ],
+      "sources": [
+        {
+          "path": "js/company-content.js",
+          "lines": [
+            26,
+            26
+          ],
+          "locator": "faq5Body",
+          "sha256": "ebbff9373cb415a2c586ced0a2620ec3153663f1395d69714c26e57e0bc5a92f"
+        },
+        {
+          "path": "docs/团队整合指南.md",
+          "lines": [
+            49,
+            49
+          ],
+          "locator": "map services and demonstration",
+          "sha256": "5700b849498fa71ee765eb5b471ec8026d9019ee54c4b75502dd85a9e01db268"
+        },
+        {
+          "path": "services/orders/README.md",
+          "lines": [
+            71,
+            75
+          ],
+          "locator": "manual shipment and route scope",
+          "sha256": "50f151e81b3d7e4146fa161ac7b70c8f3ad2eb576a4ad46b9182bb8032895fd6"
+        }
+      ],
+      "limits": "No fixed delivery promise, carrier booking or real-time tracking claim.",
+      "verified_at": "2026-12-05",
+      "verification": "Local project source and code review; not a new manufacturer or enterprise-policy verification."
+    },
+    {
+      "key": "export-consolidation",
+      "suggested_id": "999c0794e85151b68324f4ec42aa8d08",
+      "title": "多品项组货与出口 / Consolidation / Консолидация",
+      "content": "中文\n公司资料介绍了采购、仓储、批发和出口组货服务。多个商品是否可以一起发运、如何包装，以及所需随货文件，应根据具体清单和目的地逐项确认。公司介绍不等于已为当前订单完成报价、清关或发货。\n\nEnglish\nCompany materials describe sourcing, warehousing, wholesale and export consolidation. Whether items can ship together, packaging and accompanying documents depend on the actual list and destination. A company description is not confirmation of quotation, customs clearance or dispatch for an order.\n\nРусский\nМатериалы компании описывают закупку, склад, опт и консолидацию экспортных заказов. Совместную отправку, упаковку и документы согласуют по конкретному списку и назначению. Описание услуг не подтверждает оформление или отправку данного заказа.\n\n资料依据：GD-STAR 商品选型、采购服务及人工接待说明（2026-12-05 核对）。具体来源定位与使用限制随知识集存档。",
+      "model_enabled": true,
+      "languages": [
+        "zh",
+        "en",
+        "ru"
+      ],
+      "sources": [
+        {
+          "path": "js/company-content.js",
+          "lines": [
+            24,
+            28
+          ],
+          "locator": "journey, export and consolidation FAQ",
+          "sha256": "ebbff9373cb415a2c586ced0a2620ec3153663f1395d69714c26e57e0bc5a92f"
+        }
+      ],
+      "limits": "Do not infer customs compliance, duties, Incoterms or carrier commitments.",
+      "verified_at": "2026-12-05",
+      "verification": "Local project source and code review; not a new manufacturer or enterprise-policy verification."
+    },
+    {
+      "key": "after-sales-unconfirmed",
+      "suggested_id": "183b29f1e15554fbaf1ab437b2d505a0",
+      "title": "售后、保修和退款如何咨询 / After-sales / Послепродажные вопросы",
+      "content": "中文\n统一保修期限、退换条件、退款时限和赔偿政策目前尚未取得确认。遇到相关问题，请记录商品件号、订单或询价信息和具体情况，转交人工确认。不得把常见行业做法、其他商家条款或模型推测当成粤之星承诺。\n\nEnglish\nA universal warranty period, returns policy, refund deadline or compensation policy has not yet been confirmed. Provide the part and order/inquiry details and describe the issue for staff review. Other sellers’ terms or common practice are not GD-STAR commitments.\n\nРусский\nОбщие сроки гарантии, правила возврата, сроки возмещения и компенсации пока не подтверждены. Укажите деталь, запрос/заказ и обстоятельства для проверки сотрудником. Условия других продавцов не являются обязательствами GD-STAR.\n\n资料依据：GD-STAR 商品选型、采购服务及人工接待说明（2026-12-05 核对）。具体来源定位与使用限制随知识集存档。",
+      "model_enabled": true,
+      "languages": [
+        "zh",
+        "en",
+        "ru"
+      ],
+      "sources": [
+        {
+          "path": "services/support/support.py",
+          "lines": [
+            185,
+            191
+          ],
+          "locator": "refund and complaint transfer",
+          "sha256": "d9c956b7c783de6a389dffc0d5122c2eec25749d3e29db7d55ad72ae19be68c5"
+        },
+        {
+          "path": "services/support/integrations.py",
+          "lines": [
+            1,
+            18
+          ],
+          "locator": "future business interfaces only",
+          "sha256": "0e71d4feeb34ccd626c7d4dd544522171549a5074983d751796893d9d8a9751d",
+          "review_note": "2026-12-05 handoff review corrected source line end to actual file length; knowledge content unchanged."
+        },
+        {
+          "path": "README.md",
+          "lines": [
+            189,
+            189
+          ],
+          "locator": "Enterprise data and fulfilment limitations; no invented service guarantee",
+          "sha256": "5ee1e8d48cb88351606a016b33bc11369d9cee5d74ef6c4e1d7229fa73e555f0",
+          "prior_review_sha256": "85521453f591c13eb57a72cb772f8e2c1e86cd7a7f929cd646d3270b1505e605",
+          "review_note": "2026-12-05 Release download banner added above existing README; referenced source text and knowledge content unchanged.",
+          "review_history": [
+            {
+              "sha256": "21485c93f5943d176ba47cc6ade43307853d0346dd7d0bda3e71de723c64e362",
+              "lines": [
+                166,
+                166
+              ],
+              "locator": "business limits",
+              "review_note": "Source rechecked after current migration documentation/navigation update; business claim unchanged."
+            },
+            {
+              "sha256": "6afb79925f1a89d7d82c468f00f783051e4293f690aa0209bdf736bab9e7a1db",
+              "lines": [
+                185,
+                185
+              ],
+              "locator": "Enterprise data and fulfilment limitations; no invented service guarantee",
+              "review_note": "Rechecked against the revised recipient installation/handoff documentation on 2026-12-05. Source line locations and file checksum updated only; knowledge title, body and business claims unchanged."
+            }
+          ]
+        }
+      ],
+      "limits": "Statement describes missing verified project policy; it does not assert that the enterprise offers no warranty or returns.",
+      "verified_at": "2026-12-05",
+      "verification": "Local project source and code review; not a new manufacturer or enterprise-policy verification."
+    },
+    {
+      "key": "support-read-only",
+      "suggested_id": "ca7346d372985d4ebdaa683fbf22182d",
+      "title": "客服能核对什么 / Support scope / Возможности поддержки",
+      "content": "中文\n客服可查询商品资料、保留咨询记录、引用知识条目并转人工。商品目录事实和当前会话上下文用于协助说明；客服不能直接确认真实库存、替客户付款、退款、修改商品主档或自动执行企业订单。需要业务确认的问题由相应岗位处理。\n\nEnglish\nSupport can look up product information, retain conversation history, use knowledge articles and transfer to staff. It cannot independently confirm live stock, make payments or refunds, change the product master or execute enterprise orders. Business decisions need the responsible staff.\n\nРусский\nПоддержка помогает найти сведения о товаре, сохраняет переписку, использует базу знаний и передаёт обращение сотруднику. Она не подтверждает самостоятельно живой остаток, не проводит оплату/возврат и не изменяет основные данные товара или заказы предприятия.\n\n资料依据：GD-STAR 商品选型、采购服务及人工接待说明（2026-12-05 核对）。具体来源定位与使用限制随知识集存档。",
+      "model_enabled": true,
+      "languages": [
+        "zh",
+        "en",
+        "ru"
+      ],
+      "sources": [
+        {
+          "path": "services/support/integrations.py",
+          "lines": [
+            1,
+            18
+          ],
+          "locator": "no registered business gateway",
+          "sha256": "0e71d4feeb34ccd626c7d4dd544522171549a5074983d751796893d9d8a9751d",
+          "review_note": "2026-12-05 handoff review corrected source line end to actual file length; knowledge content unchanged."
+        },
+        {
+          "path": "docs/团队整合指南.md",
+          "lines": [
+            94,
+            97
+          ],
+          "locator": "facts and service boundaries",
+          "sha256": "5700b849498fa71ee765eb5b471ec8026d9019ee54c4b75502dd85a9e01db268"
+        }
+      ],
+      "limits": "Do not confuse chatbot answer with authorized business action.",
+      "verified_at": "2026-12-05",
+      "verification": "Local project source and code review; not a new manufacturer or enterprise-policy verification."
+    }
+  ],
+  "excluded_sources": [
+    {
+      "path": "js/company-content.js",
+      "locator": "faq4Body/formNote",
+      "reason": "Older company copy says catalogue/cart not open; superseded by current implementation and orders README."
+    },
+    {
+      "path": "docs/统一网站整合.md",
+      "locator": "DeepSeek Key 当前缺失",
+      "reason": "Configuration state is time-sensitive and was changed in the preceding turn; not seeded as permanent knowledge."
+    }
+  ],
+  "import_notes": [
+    "The existing API accepts title, content and model_enabled only; keep this source manifest alongside the application.",
+    "Use stable key or title comparison for idempotent import; for updates fetch id/version and do not overwrite independently edited articles.",
+    "Knowledge text contains operating guidance, not newly verified product specifications or enterprise policy.",
+    "No live database or project file was modified by this preparation."
+  ]
+}

@@ -47,7 +47,7 @@ class CompactProductTests(unittest.TestCase):
             ],
         }
 
-    def test_compact_product_keeps_card_data_and_only_first_verified_photo(self):
+    def test_compact_product_keeps_card_data_and_first_verified_photo(self):
         product = public_product(self.product, {'status': 'unknown'}, compact=True)
 
         self.assertEqual(product['sku'], 'SKU-1')
@@ -59,6 +59,22 @@ class CompactProductTests(unittest.TestCase):
         self.assertNotIn('oe_references', product)
         self.assertNotIn('media', product)
         self.assertNotIn('main_image', product)
+
+    def test_compact_keeps_reviewed_same_sku_fallback_without_foreign_or_nonphoto_media(self):
+        primary = self.product['image_fallbacks'][1]
+        backup = primary | {'url': '/media/' + 'c' * 64 + '/original'}
+        self.product['image_fallbacks'] += [
+            primary,  # A duplicated URL is not an additional fallback.
+            primary | {'url': '/media/' + 'd' * 64 + '/original', 'actual_mpn': 'OTHER-SKU'},
+            primary | {'url': '/media/' + 'e' * 64 + '/original', 'media_type': 'dimension_drawing'},
+            primary | {'url': '/media/' + 'f' * 64 + '/original', 'photo_verified': False},
+            backup,
+        ]
+        result = public_product(self.product, {'status': 'unknown'}, compact=True)
+        self.assertEqual([photo['url'] for photo in result['image_fallbacks']],
+                         [primary['url'], backup['url']])
+        self.assertNotIn('fitments', result)
+        self.assertNotIn('media', result)
 
     def test_default_product_response_keeps_full_listing_fields(self):
         product = public_product(self.product, {'status': 'unknown'})

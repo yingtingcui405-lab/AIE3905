@@ -1,5 +1,16 @@
 # GD-STAR · 统一网站运行与团队整合说明
 
+> **最终交付下载（2026-12-05）**：[打开完整功能包发布页](https://github.com/yingtingcui405-lab/AIE3905/releases/tag/gdstar-complete-20261205)。完整包已包含商品和图库；由于 GitHub 单附件限制，以两片提供，按 [下载与合并说明](docs/下载最终交付包.md) 校验合并后即可得到已验收的 ZIP。不要把自动生成的 Source code ZIP 当作完整包。
+>
+> 仓库 main 保留同学整合功能及本次启动、客服修复；原数据 Release 仍供源码版自动恢复，不是需要重新启用的旧网站。
+
+> **第一次拿到这个包**：先阅读 [第一次使用与交接](docs/第一次使用与交接.md)。安装并启动 Docker Desktop，安装 Python 3.11–3.13，然后运行根目录启动器；它会自动准备本机环境、恢复缺少的数据并安装 ERP。不要把原电脑的 `.venv` 或 `deployment/state` 一起发给接收人。
+>
+> **macOS 提示“Apple 无法验证”**：确认包来自可信的交付方后，在“系统设置 → 隐私与安全性”对这个启动器选择“仍要打开”；或在项目目录的终端运行 `bash ./启动独立站.sh`。没有关闭整个系统安全检查的步骤。首次安装需要联网下载依赖和 ERP 镜像。
+>
+> **日常使用**：先启动 Docker Desktop，再双击 `启动独立站.command`（Mac）或 `启动独立站.bat`（Windows/WSL2）。统一网站为 http://localhost:8091 。[人工接待](http://localhost:8091/staff/support) · [配件资料库](http://localhost:8091/staff/support/parts) · [知识库](http://localhost:8091/staff/support/knowledge)。安装器会用正式目录初始化配件库及 16 条有依据的业务知识，不带原电脑的账号和会话。
+
+
 这个项目把公司介绍、真实商品目录、独立图库、顾客询价、岗位审核和人工客服接到同一个本机网站。**统一入口是 `http://localhost:8091/`**。顾客不再分别打开 8092、8765；这两个端口仅供内部服务运行。
 
 **团队模块接入边界：ERP、商品数据、图库、Catalog API、公司主页及其动画由崔映庭负责维护，不要重新搭建、替换或修改。** 顾客账户、询价、物流与客服前端统一从 8091 主站进入；订单 API 和客服 API 仍由本机独立服务提供，并由主站按白名单同源代理。演示商品、价格和库存不得覆盖本仓库主档。
@@ -10,6 +21,7 @@
 
 | 需要了解什么 | 文件 |
 |---|---|
+| 接收人首次打开、完整功能条件、账号与问题处理 | [docs/第一次使用与交接.md](docs/第一次使用与交接.md) |
 | 一次看懂运行和入口 | 本 README |
 | ERP、图库、订单与客服之间的真实数据通路 | [docs/系统架构.md](docs/系统架构.md) |
 | 统一入口、请求路由、会话和询价交接 | [docs/统一网站整合.md](docs/统一网站整合.md) |
@@ -19,7 +31,7 @@
 | 商品及图库的受控发布、备份和回滚 | [maintenance/README.md](maintenance/README.md) |
 | 大文件清单与校验值 | [deployment/data-manifest.json](deployment/data-manifest.json) |
 | 第三方素材的使用说明 | [NOTICE.md](NOTICE.md) |
-| 本轮实际验收结果与未接入范围 | [docs/整合验收.md](docs/整合验收.md) |
+| 人工客服资料、维护方法和运行数据 | [docs/客服后台与本机运行.md](docs/客服后台与本机运行.md) |
 
 `real_parts/phase*/` 中保留的是活动商品正在引用的来源原件，并非可以删除的旧报告。主档使用这些路径和校验值追溯字段、适配与图片依据。
 
@@ -34,7 +46,7 @@ python3 deployment/fetch_data.py
 python3 deployment/fetch_data.py --check
 ```
 
-Code → Download ZIP 不包含 Release 数据，也要运行下载脚本。收到完整文件夹时可先执行 `--check`。脚本补缺失文件；本地文件与清单冲突会停止，不强行覆盖已维护的数据。网络中断可续跑，离线分包使用：
+Code → Download ZIP 不包含 Release 数据；新启动器会自动恢复，也可先运行上述下载脚本。收到由打包工具生成的完整 ZIP 时数据已包含，可直接运行启动器。脚本补缺失文件；本地文件与清单冲突会停止，不强行覆盖已维护的数据。网络中断可续跑，离线分包使用：
 
 ```sh
 python3 deployment/fetch_data.py --from-dir /path/to/downloaded-assets
@@ -42,9 +54,11 @@ python3 deployment/fetch_data.py --from-dir /path/to/downloaded-assets
 
 ## 3. 环境与启动
 
+本轮实际部署验证环境是 macOS；Windows/WSL2 与 Linux 提供启动脚本和操作步骤，已做脚本/静态检查，但没有在本轮独立机器上实跑，不能据此宣称三种平台全部验收通过。
+
 使用 **Python 3.11–3.13**。首次新建 ERP 需要 Docker Desktop / Docker Engine + Compose，建议为 Docker 分配至少 8 GB 内存。Windows 使用 WSL2。Node.js 用于静态检查，不是网站运行服务。
 
-先在项目根目录准备环境：
+推荐运行 `bash ./启动独立站.sh`，由启动器创建可迁移的本机环境。需要手动控制时，在项目根目录执行：
 
 ```sh
 python3 -m venv .venv
@@ -60,7 +74,7 @@ python3 -m venv .venv
 
 安装器创建本机 ERPNext 站点，导入现行商品身份，并启动网站、Catalog、订单和客服。不会复制原作者管理员口令。首次下载镜像、初始化站点和导入商品需要等待；再次执行会复用本次部署，不重新清空数据库。
 
-完成环境准备后，可双击根目录的 `启动独立站.bat`（Windows/WSL2）或 `启动独立站.command`（macOS）。启动器会确保网站、Catalog、订单与客服后端运行，并打开统一顾客入口 `http://localhost:8091/customer`。首次启动时会在本机终端为尚未配置的岗位账号设置密码；默认用户名为 `xj`（询价）、`cg`（采购）、`wl`（物流）、`zg`（主管），新账号可改成 2–3 位英文、数字或 `._-` 用户名。密码只在本机输入，至少 12 位；已有岗位账号不会被覆盖。
+完成环境准备后，可双击根目录的启动器。它会确保网站、Catalog、订单与客服后端运行，并打开统一顾客入口 `http://localhost:8091/customer`。新电脑使用自己生成的客服、ERP 和岗位账号；原作者的密码、模型密钥和会话不会随包分发。账号位置及首次使用步骤见 [第一次使用与交接](docs/第一次使用与交接.md)。需要自定义订单员工时使用 `manage.py setup_orders_staff`；已有账号不会被覆盖。
 
 | 入口 | 默认地址 / 打开方法 | 用途 |
 |---|---|---|
@@ -75,11 +89,13 @@ python3 -m venv .venv
 | PIM 管理 | `.venv/bin/python deployment/manage.py pim` | 打开本机媒体后台 |
 | API 定义 | http://localhost:8091/api/catalog/openapi.json | 现有接口与参数 |
 
-在商品目录中点击收藏或加入购物车时，会先要求登录/注册。购物车提交后通过订单服务 `/api/rfqs` 生成员工可见的采购申请；价格、库存、适配与运输由员工确认，不要求顾客先提交第二次询价，也不表示付款或库存预留。员工从公司网站页脚“业务合作”进入 `/customer/staff`，不从个人主页登录。四种岗位使用同一员工工作台地址，但账号岗位决定可见和可执行的询价、采购、物流或主管操作；权限由服务端校验，不靠用户名判断。旧路径 `/customer/logistics` 会跳转到综合物流页。8092（订单 API）与 8765（客服 API）是本机后端端口，不作为顾客入口。
+在商品目录中点击收藏或加入购物车时，会先要求登录/注册。购物车导入个人主页后，浏览器通过 `/api/orders/rfqs`（订单服务内部路径 `/api/rfqs`）生成员工可见的采购申请；价格、库存、适配与运输由员工确认，不要求顾客先提交第二次询价，也不表示付款或库存预留。员工从公司网站页脚“业务合作”进入 `/customer/staff`，不从个人主页登录。四种岗位使用同一员工工作台地址，但账号岗位决定可见和可执行的询价、采购、物流或主管操作；权限由服务端校验，不靠用户名判断。旧路径 `/customer/logistics` 会跳转到综合物流页。8092（订单 API）与 8765（客服 API）是本机后端端口，不作为顾客入口。
 
 ERP 用户名 `Administrator`；**本机新密码**在 `deployment/state/private.json` 的 `admin_password`。此文件不能上传、发给组员或写入网页。PIM 用命令打开，不转发带管理凭据的地址。
 
-若端口被占用，在首次安装时指定新端口：
+### 复用已有 ERP（仅维护人员需要）
+
+新电脑通常不使用此模式。只有明确已有正确 ERP、凭据和当前主档时，才执行：
 
 ```sh
 .venv/bin/python deployment/manage.py attach --existing-config /原项目/real_parts/config/catalog.json
@@ -108,8 +124,9 @@ ERP 用户名 `Administrator`；**本机新密码**在 `deployment/state/private
 | 公司介绍 | `http://localhost:8091/index.html` | 原公司资料与动画 |
 | 商品目录 | `http://localhost:8091/products.html` | 分页、品牌/品类、件号/OE与车型筛选 |
 | 商品详情 | `/product.html?id=<product_id>` | 原商品 ID、规格、应用、来源、照片与参考标识 |
-| 询价清单 | `/procurement.html?view=rfq` | 原目录选品、预检，再交给顾客账户提交 |
-| 顾客账户 | `/account` | 登录、地址簿、收藏、询价记录和处理状态 |
+| 采购购物车 | `/procurement.html?view=cart` | 查看选品并提交采购需求；收到员工报价后，也在此确认报价 |
+| 原询价清单入口 | `/procurement.html?view=rfq` | 自动转到 `/customer?quote=1`，把目录清单导入账户采购草稿 |
+| 顾客账户 | `/customer`（`/account` 为兼容入口） | 登录、地址簿、收藏、采购申请、报价及处理状态 |
 | 顾客物流工具 | `/account/logistics` | 仓点与路线辅助；不是承运商实时承诺 |
 | 公司物流介绍 | `/logistics.html` | 保留原物流展示页面 |
 | 在线客服 | `/support` | 游客可咨询、商品上下文、人工接待 |
@@ -155,19 +172,19 @@ flowchart TD
 4. **Catalog 快照与 PIM** 提供搜索集合和已有媒体补充。运行数据库在各电脑 `deployment/state/` 生成，不用原作者的旧缓存代替 ERP。
 5. **独立图库** 根据品牌、完整件号、版本和审核映射配图；参考图保留标识与差异，技术图单独处理。不依赖 ERP Image 字段，也不由前端按文件名猜图。
 6. **Catalog API 与网站** 由 8091 服务提供。统一顾客页面也从此入口访问；订单 API（8092）和客服 API（8765）由 8091 的白名单同源代理转发。浏览器不直接连接这些后端端口、ERP 管理接口、MariaDB 或 SQLite。
-7. **询价流程** 主站旧询价会话使用 `commerce.sqlite`，账户询价记录由订单服务单独保存；目录 RFQ 清单可导入账户询价。系统不会往 ERP 建真实销售订单、发票或发货单，也无真实支付、库存扣减或锁定。
+7. **采购申请与报价** 目录购物车/询价清单导入账户采购草稿，订单服务保存申请并由员工审核、逐项报价；顾客把报价加入购物车并确认后，记录变为已确认。原 `commerce.sqlite` 继续用于预检与历史记录，不重复保存新账户申请。系统不会往 ERP 建销售订单、发票或发货单，也无支付、库存扣减或锁定。具体草稿键与公开接口以 [订单模块说明](services/orders/README.md#purchase-requests-and-quotations) 为准，旧 handoff 流程已废弃。
 
 更详细的对象关系、未知值及身份边界见 [系统架构](docs/系统架构.md)。
 
 ## 6. 一条可以演示的业务路线
 
 1. 打开公司介绍，再进入产品目录；按品牌、厂家件号或已确认 OE 找商品。
-2. 查看详情、规格与应用限制，加入询价清单。照片中的参考身份与商品自身件号分别保留。
-3. 从询价清单进入顾客账户；未登录先登录/注册，草稿保留。选择地址并提交后，服务器重新读取 Catalog 校验条目。
-4. 在 `/staff/orders` 由对应岗位处理询价，客户在 `/account` 看自己的记录。员工权限由后端检查。
+2. 查看详情、规格与应用限制，登录后加入购物车。照片中的参考身份与商品自身件号分别保留。
+3. 在购物车点提交采购需求，进入 `/customer?quote=1`；选品保存为账户采购草稿。选择地址并提交后，服务器重新读取 Catalog 校验条目。
+4. 在 `/customer/staff`（兼容 `/staff/orders`）由各岗位审核，询价专员填写逐项价格并发送报价。客户在 `/customer` 将报价加入空购物车，再确认报价；该操作不扣款、不预留库存。员工权限由后端检查。
 5. 在商品详情点咨询，进入同源 `/support?product_id=...&lang=...`；无需再创建客服顾客账号。客服员工在自己的工作台接待。
 
-**AI 当前限制：** 本轮未取得可用 DeepSeek Key，因此不能宣称真实模型回复已联通。商品上下文和转人工通路可独立使用；模型不可用时页面应明确提示，不生成伪回复。Key 只在本机服务端配置，说明见客服模块 README。
+**AI 配置：** 接收人需在自己电脑上配置可用的 `DEEPSEEK_API_KEY` 并联网；交付包不含作者密钥。未配置或模型不可用时明确提示并允许转人工，不生成模拟 AI 答案。人工接待、知识检索及商品资料不依赖模型正常返回。
 
 **业务边界：** 未接企业实际价格、库存、承运商、支付或 ERP 订单写入。人工录入的审核/物流状态是本地流程状态；地图路线、时效为辅助估算，不是供货或配送保证。
 
@@ -180,7 +197,7 @@ flowchart TD
 | `js/catalog*.js`、`js/procurement.js` 及对应 CSS | 目录、图片、语言、询价交互 | 不重写，通过现有接口使用 |
 | `js/site-shell.js`、`js/catalog-shell.js` | 导航、页脚、语言与移动导航 | 统一入口已合入；后续变更由负责人协调 |
 | `autoparts_erp_project/catalog/` | Catalog、PIM、commerce API 与网站服务 | 不改商品业务逻辑；统一入口代理路由属于已加入的接入层 |
-| `real_parts/tools/`、`config/` | ERP/图库适配、服务配置 | **两位同学不要修改** |
+| `real_parts/tools/` | ERP/图库适配；接收人的配置在 `deployment/state/` 生成 | **两位同学不要修改** |
 | `real_parts/data/`、`gallery/`、来源原件 | 正式主档、照片、映射与证据 | **不替换、不手工改库、不恢复演示数据** |
 | `real_parts/runtime/pim/` | 去掉会话的 PIM 种子 | 初始化输入，不是管理员状态 |
 | `deployment/` | 部署、数据下载、启动脚本 | 按说明使用，不修改架构 |
@@ -223,7 +240,7 @@ flowchart TD
 
 详见 [团队整合指南](docs/团队整合指南.md)。`.github/CODEOWNERS` 用于提示核心代码审阅；没有设置分支规则时，它不是自动权限隔离。
 
-## 7. 已有可读接口
+## 9. 已有可读接口
 
 `page_size` 最大 **60**；不要一次抓全库，通过响应中的分页信息继续读取。
 
@@ -234,13 +251,15 @@ flowchart TD
 | `GET /api/catalog/products/<product_id>` | 完整商品详情 |
 | `GET /api/catalog/categories`、`/brands`、`/vehicles` | 筛选项 |
 | `GET /api/catalog/openapi.json` | 接口定义 |
-| `GET /api/orders/session` | 顾客/订单岗位会话状态 |
+| `GET /api/orders/session` | 顾客会话状态；订单岗位使用 `/api/orders/staff/session` |
+| `POST /api/orders/rfqs` | 账户采购申请，服务端重查 Catalog |
+| `POST /api/orders/orders/<id>/accept` | 当前顾客确认本人报价；注意两个 `orders` 分别是模块前缀与后端资源名 |
 
 Catalog 响应一般为 `{schema_version, data, meta}`。`sku` 是内部商品身份，`product_id` 是稳定网页 ID，`manufacturer_part_number` 是原始件号；三者不能互换。不要按名称、数组下标或图片名创建身份。保留品牌、前导零、包装/颜色/左右侧后缀。
 
 价格/库存为 `null` 是未知，不是零或现货。网页可询价，但不得变成已付款可成交订单。图片采用 API 返回的受审核路径，保留精确/参考类型和差异说明。
 
-## 9. 检查与常见问题
+## 10. 检查与常见问题
 
 ```sh
 node tools/verify.mjs
@@ -251,6 +270,7 @@ node tools/verify.mjs
 
 | 问题 | 处理 |
 |---|---|
+| Apple 无法验证启动器 | 对确认可信的这个包按系统提示允许，或使用 `bash ./启动独立站.sh`；见首次使用说明 |
 | 缺主档、图片、厂家原件 | 运行 `deployment/fetch_data.py`，再 `--check` |
 | 首页可开，商品接口失败 | 查 `manage.py status` 和本机 `deployment/state/server.log`，确认 ERP 初始化完成 |
 | 端口占用 | 不杀别人的服务；首次安装选其他端口 |

@@ -1,6 +1,6 @@
 # 在另一台电脑运行 GD-STAR
 
-完整文件说明、架构和团队整合边界见 [根 README](../README.md)。从 GitHub 克隆或下载源码 ZIP 后，先运行 `python3 deployment/fetch_data.py` 恢复 Release 数据，再用 `--check` 验证；已拿到完整功能文件夹则直接检查。
+第一次拿到包先看 [第一次使用与交接](../docs/第一次使用与交接.md)。完整文件说明、架构和团队整合边界见 [根 README](../README.md)。从 GitHub 克隆或下载源码 ZIP 后，先运行 `python3 deployment/fetch_data.py` 恢复 Release 数据，再用 `--check` 验证；已拿到完整功能文件夹则直接检查。
 
 这是仅保留运行功能的交付包：公司主页、商品目录与详情、搜索筛选、中俄英切换、手机适配、账户询价与员工审核、人工客服、PIM 媒体管理、独立图库，以及 ERPNext / Catalog API 的连接与维护工具。包含 5,350 件现行商品，原 SKU 与网页 ID 保留。
 
@@ -14,15 +14,21 @@
 
 不含海报、PPT、过程报告、验收截图、旧备份或原电脑的账号密钥。运行产生的日志和恢复记录由接收方本机保存。当前保留原系统的数据边界：企业售价、成本和库存未知，支持资料展示与询价；参考照片有标识，技术图与商品实拍分别处理。
 
+macOS 提示“Apple 无法验证”时，对可信的这个启动器按“系统设置 → 隐私与安全性 → 仍要打开”允许，或在项目目录运行 `bash ./启动独立站.sh`；不关闭系统 Gatekeeper。
+
+本轮实际部署验证环境是 macOS；Windows/WSL2 与 Linux 提供启动脚本和操作步骤，已做脚本/静态检查，但没有在本轮独立机器上实跑，不能据此宣称三种平台全部验收通过。
+
 需要 Docker Desktop（已启动，或 Linux Docker Compose）、Python 3.11–3.13。支持 macOS、Linux；Windows 使用 WSL2。首次需要联网下载 ERPNext 镜像和 Python 依赖，建议为 Docker 分配至少 8 GB 内存。默认安装创建独立 ERP；本机已有正确 ERP 时可用下述 attach 模式只读复用，不重新导入。
 
-在交付包根目录运行：
+推荐在交付包根目录运行 `bash ./启动独立站.sh`，它会自动准备本机环境、核对/补齐 Release 数据并安装完整服务。手动安装时运行：
 
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r deployment/requirements.txt
 .venv/bin/python deployment/manage.py install
 ```
+
+首次安装还会用正式 Catalog 与主档同步客服配件资料库、导入随包的 16 条客服知识。服务启动前完成初始化，重跑不重复；人工已修改的条目受保护。
 
 首次安装会创建独立的真实 ERPNext 站点，按 `real_parts/data/master.sqlite` 导入全部已核验商品身份，并保留原 SKU、网页 ID、件号与版本哈希。不会导入原电脑的 ERP 用户、交易、库存、价格或浏览会话。PIM 商品资料和图库保留；管理密钥重新生成。
 
@@ -34,12 +40,12 @@ python3 -m venv .venv
 - ERPNext：<http://localhost:8082>，用户名 `Administrator`。新密码保存在本机 `deployment/state/private.json` 的 `admin_password`；不要把该文件发给别人。
 - PIM：运行 `.venv/bin/python deployment/manage.py pim`，自动打开本机管理入口。
 
-环境准备完成后，日常双击项目根目录的 `启动独立站.bat`（Windows/WSL2）或 `启动独立站.command`（macOS），启动器会打开个人主页 `http://localhost:8091/customer`，并确保订单（8092）与客服（8765）后端运行。员工从公司网站页脚“业务合作”进入工作台。首次启动会提示在本机为缺少的员工岗位创建账号，不会设置或显示默认密码。
+环境准备完成后，日常双击项目根目录的 `启动独立站.bat`（Windows/WSL2）或 `启动独立站.command`（macOS），启动器会打开个人主页 `http://localhost:8091/customer`，并确保订单（8092）与客服（8765）后端运行。员工从公司网站页脚“业务合作”进入工作台。首次安装会为缺少的询价、采购、物流和主管岗位创建独立的随机密码，写入本机 `deployment/state/orders/initial-staff.txt`；客服密码在 `deployment/state/support/initial-admin.txt`。不共用默认密码，已有账号不会被覆盖。
 
 端口已被占用时，程序会停止并保留原服务。可在首次安装时指定新端口：
 
 ```sh
-.venv/bin/python deployment/manage.py install --erp-port 18082 --web-port 18091
+.venv/bin/python deployment/manage.py install --erp-port 18082 --web-port 18091 --orders-port 18092 --catalog-port 18093 --support-port 18765
 ```
 
 以后开关服务：
@@ -87,9 +93,11 @@ python3 -m venv .venv
 .venv/bin/python deployment/manage.py setup_orders_staff
 ```
 
-订单岗位包括询价、采购、物流和经理。客服管理员初始信息位于私有文件 `deployment/state/support/initial-admin.txt`，从 `/staff/support/login` 登录，随后在账号管理页创建客服员工。两套员工权限独立，统一入口不扩大权限。不要把私有文件上传 GitHub。
+订单岗位包括询价、采购、物流和主管。首次自动生成的本机凭据在 `deployment/state/orders/initial-staff.txt`，上面的交互式设置命令用于按需补充。客服管理员初始信息位于私有文件 `deployment/state/support/initial-admin.txt`，从 `/staff/support/login` 登录，随后在账号管理页创建客服员工。两套员工权限独立，统一入口不扩大权限。不要把私有文件上传 GitHub。
 
 客服真实在线 AI 需在本机设置 `DEEPSEEK_API_KEY` 后重启，或由客服管理员在私有设置页配置。当前没有密钥时只支持资料读取、会话记录和人工接待；页面显示 AI 不可用，不生成模拟答案。Key 不应放入前端、Git 仓库或聊天记录。
+
+本机需要重启后自动加载密钥时，可保存在 `deployment/state/support.env`，格式为 `DEEPSEEK_API_KEY=<本机密钥>`。该私有目录不进入 Git；macOS/Linux 文件权限应为 `600`。启动器只读取此变量并传给客服进程，不执行文件内容；显式设置的进程环境变量优先。修改后需重启客服服务。
 
 ## 回归验证与数据保护
 

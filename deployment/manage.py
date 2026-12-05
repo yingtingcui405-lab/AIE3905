@@ -23,6 +23,14 @@ def read(path):
     return json.loads(path.read_text())
 
 
+def file_sha256(path):
+    checksum = hashlib.sha256()
+    with Path(path).open('rb') as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+            checksum.update(chunk)
+    return checksum.hexdigest()
+
+
 def write(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + '.tmp')
@@ -49,17 +57,17 @@ class Deployment:
         self.state = state.resolve()
         self.settings = read(self.state / 'settings.json') if (self.state / 'settings.json').exists() else None
 
-    def prepare(self, erp_port, web_port):
+    def prepare(self, erp_port, web_port, orders_port=8092, catalog_port=8093, support_port=8765):
         if self.settings:
             return
-        ports = (erp_port, web_port, 8092, 8093, 8765)
+        ports = (erp_port, web_port, orders_port, catalog_port, support_port)
         if len(set(ports)) != len(ports) or not all(port_free(port) for port in ports):
-            raise RuntimeError('A required port (ERP, website, orders on 8092, or support on 8765) is already used; existing services were not changed.')
+            raise RuntimeError('A required port is already used or duplicated: ' + ', '.join(map(str, ports)) + '; existing services were not changed.')
         self.state.mkdir(parents=True, exist_ok=True)
         self.state.chmod(0o700)
         instance = secrets.token_hex(16)
         self.settings = dict(instance_id=instance, project_name='gdstar-' + instance[:12],
-                             erp_port=erp_port, web_port=web_port, orders_port=8092, catalog_port=8093, support_port=8765,
+                             erp_port=erp_port, web_port=web_port, orders_port=orders_port, catalog_port=catalog_port, support_port=support_port,
                              site='gdstar.local', installed=False)
         write(self.state / 'settings.json', self.settings)
         write(self.state / 'private.json', dict(db_password=secrets.token_urlsafe(32),
@@ -127,8 +135,9 @@ class Deployment:
         return ['docker', 'compose', '--project-name', self.settings['project_name'],
                 '--env-file', str(env), '-f', str(HERE / 'compose.yaml')]
 
-    def compose(self, *args, capture=False, check=True):
-        return subprocess.run(self.compose_base() + list(args), text=True, capture_output=capture, check=check)
+    def compose(self, *args, capture=False, check=True, timeout=None):
+        return subprocess.run(self.compose_base() + list(args), text=True, capture_output=capture, check=check,
+                              timeout=timeout)
 
     def container(self):
         identifier = self.compose('ps', '-q', 'backend', capture=True).stdout.strip()
@@ -243,8 +252,8 @@ class Deployment:
                       support_url='http://127.0.0.1:' + str(self.support_port()))
         write(self.state / 'catalog.json', config)
 
-    def install(self, erp_port, web_port):
-        self.prepare(erp_port, web_port)
+    def install(self, erp_port, web_port, orders_port=8092, catalog_port=8093, support_port=8765):
+        self.prepare(erp_port, web_port, orders_port, catalog_port, support_port)
         if self.settings['installed']:
             print('Already installed; using this deployment without re-importing.')
             self.start()
@@ -317,9 +326,12 @@ class Deployment:
 
     def start_orders_api(self):
         port = self.orders_port()
-        environment = os.environ.copy()
-        environment['CATALOG_BASE_URL'] = 'http://127.0.0.1:' + str(self.settings['web_port'])
-        environment['MAIN_SITE_URL'] = 'http://localhost:' + str(self.settings['web_port'])
+        environment = self.orders_environment()
+        if not self.orders_healthy():
+            if not port_free(port):
+                raise RuntimeError('Orders port already in use; staff initialization was not run')
+            subprocess.run([sys.executable, str(HERE / 'initialize_orders_staff.py')],
+                           cwd=ROOT, env=environment, check=True)
         command = [sys.executable, '-m', 'services.orders.app', 'serve', '--port', str(port)]
         self.start_managed_service('orders', port, command, environment, self.orders_healthy)
 
@@ -335,10 +347,45 @@ class Deployment:
         except (OSError, ValueError):
             return False
 
+    def support_environment(self):
+        environment = os.environ.copy()
+        # Private per-machine file; parse only the supported key, never execute it.
+        private_env = self.state / 'support.env'
+        if private_env.exists() and not environment.get('DEEPSEEK_API_KEY', '').strip():
+            for line in private_env.read_text(encoding='utf-8').splitlines():
+                name, separator, value = line.partition('=')
+                if separator and name.strip() == 'DEEPSEEK_API_KEY':
+                    environment['DEEPSEEK_API_KEY'] = value.strip()
+        environment['CATALOG_BASE_URL'] = 'http://127.0.0.1:' + str(self.catalog_port())
+        return environment
+
+    def initialize_support_data(self, environment):
+        # Called only before the support process takes its single-writer data lock.
+        source = ROOT / 'services/support/knowledge/gdstar.json'
+        marker = self.state / 'support/imported-resources.json'
+        expected = dict(knowledge_sha256=file_sha256(source),
+                        master_sha256=file_sha256(ROOT / 'real_parts/data/master.sqlite'))
+        current = read(marker) if marker.exists() else {}
+        support_db = self.state / 'support/workbench.sqlite3'
+        if not support_db.exists() or current.get('knowledge_sha256') != expected['knowledge_sha256']:
+            subprocess.run([sys.executable, str(ROOT / 'services/support/tools/import_knowledge.py'),
+                            '--data-dir', str(self.state / 'support')], cwd=ROOT, env=environment, check=True)
+        if not support_db.exists():
+            raise RuntimeError('Support initialization did not create its database')
+        with sqlite3.connect(support_db.resolve().as_uri() + '?mode=ro', uri=True) as db:
+            product_count = db.execute('SELECT COUNT(*) FROM products').fetchone()[0]
+        if not product_count or current.get('master_sha256') != expected['master_sha256']:
+            subprocess.run([sys.executable, str(ROOT / 'services/support/sync_erp_parts.py'),
+                            '--db', str(support_db)], cwd=ROOT, env=environment, check=True)
+        write(marker, expected)
+
     def start_support_api(self):
         port = self.support_port()
-        environment = os.environ.copy()
-        environment['CATALOG_BASE_URL'] = 'http://127.0.0.1:' + str(self.catalog_port())
+        environment = self.support_environment()
+        if not self.support_healthy():
+            if not port_free(port):
+                raise RuntimeError('Support port already in use; data initialization was not run')
+            self.initialize_support_data(environment)
         command = [sys.executable, str(ROOT / 'services/support/service.py'), '--port', str(port),
                    '--data-dir', str(self.state / 'support')]
         self.start_managed_service('support', port, command, environment, self.support_healthy)
@@ -437,10 +484,66 @@ class Deployment:
                 time.sleep(0.1)
         record.unlink()
 
+    def wait_and_reload_erp_proxy(self, execute, attempts=30, timeout=60):
+        """Container Started does not mean nginx has rendered its config and opened its PID file."""
+        deadline = time.monotonic() + timeout
+        diagnostics = []
+        log = self.state / 'erp-proxy-startup.json'
+        fatal_config = ('unknown directive', 'invalid number of arguments', 'directive is not allowed here',
+                        'unexpected "}"', 'unexpected end of file', 'duplicate upstream')
+        for attempt in range(attempts):
+            completed = True
+            for arguments in [('nginx', '-t'), ('nginx', '-s', 'reload')]:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    completed = False
+                    break
+                try:
+                    result = execute(arguments, min(10, remaining))
+                    code = result.returncode
+                    output = ((result.stdout or '') + (result.stderr or ''))[-4000:]
+                except subprocess.TimeoutExpired:
+                    code, output = -1, 'Docker command timed out while waiting for nginx startup'
+                diagnostics.append(dict(attempt=attempt + 1, command=list(arguments), code=code, output=output))
+                if code:
+                    completed = False
+                    if any(fragment in output.lower() for fragment in fatal_config):
+                        write(log, dict(ready=False, attempts=diagnostics))
+                        raise RuntimeError('ERP proxy configuration is invalid; details: ' + str(log))
+                    break
+            if completed:
+                write(log, dict(ready=True, attempts=diagnostics))
+                return
+            if attempt == 0:
+                print('Waiting for the ERP web proxy to finish starting...', flush=True)
+            if attempt + 1 < attempts and time.monotonic() < deadline:
+                time.sleep(min(1, max(0, deadline - time.monotonic())))
+        write(log, dict(ready=False, attempts=diagnostics))
+        raise RuntimeError('ERP proxy did not become ready; details: ' + str(log))
+
+    def refresh_attached_erp_proxy(self):
+        # Opt-in for this locally attached ERP; validate the published endpoint first.
+        config = read(self.state / 'attached-config.json')
+        container = config.get('erp_frontend_container')
+        if not container:
+            return
+        details = json.loads(subprocess.run(['docker', 'inspect', container],
+                              capture_output=True, text=True, check=True).stdout)[0]
+        bindings = details.get('NetworkSettings', {}).get('Ports', {}).get('8080/tcp') or []
+        if not any(b.get('HostIp') in ('127.0.0.1', '::1') and
+                   b.get('HostPort') == str(self.settings['erp_port']) for b in bindings):
+            raise RuntimeError('Attached ERP proxy does not match the configured local ERP port')
+        self.wait_and_reload_erp_proxy(lambda arguments, seconds:
+            subprocess.run(['docker', 'exec', container, *arguments],
+                           capture_output=True, text=True, check=False, timeout=seconds))
+
     def start_api(self):
         # A recreated backend can receive a different container IP; refresh nginx's upstream first.
         if not self.settings.get('external_erp'):
-            self.compose('exec', '-T', 'frontend', 'nginx', '-s', 'reload', capture=True)
+            self.wait_and_reload_erp_proxy(lambda arguments, seconds:
+                self.compose('exec', '-T', 'frontend', *arguments, capture=True, check=False, timeout=seconds))
+        else:
+            self.refresh_attached_erp_proxy()
         credential = read(self.state / 'erp-readonly.json')
         request = urllib.request.Request(read(self.state/'catalog.json')['erp_url'].rstrip('/')
                                          + '/api/resource/Item?limit_page_length=1',
@@ -550,9 +653,12 @@ def main():
     parser.add_argument('--state-dir', type=Path, default=HERE / 'state')
     parser.add_argument('--erp-port', type=int, default=8082)
     parser.add_argument('--web-port', type=int, default=8091)
+    parser.add_argument('--orders-port', type=int, default=8092)
+    parser.add_argument('--catalog-port', type=int, default=8093)
+    parser.add_argument('--support-port', type=int, default=8765)
     parser.add_argument('--existing-config', type=Path, help='Existing Catalog config; attach uses its read-only ERP connection')
     args = parser.parse_args()
-    if not all(1024 <= port <= 65535 for port in (args.erp_port, args.web_port)):
+    if not all(1024 <= port <= 65535 for port in (args.erp_port, args.web_port, args.orders_port, args.catalog_port, args.support_port)):
         parser.error('Ports must be between 1024 and 65535')
     if not shutil.which('docker'):
         parser.error('Install and start Docker Desktop / Docker Compose first')
@@ -561,7 +667,7 @@ def main():
         if not args.existing_config: parser.error('attach requires --existing-config')
         deployment.attach(args.existing_config, args.web_port)
     elif args.action == 'install':
-        deployment.install(args.erp_port, args.web_port)
+        deployment.install(args.erp_port, args.web_port, args.orders_port, args.catalog_port, args.support_port)
     else:
         getattr(deployment, args.action)()
 

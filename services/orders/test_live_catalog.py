@@ -147,7 +147,7 @@ def run(catalog_port, output):
             staff['logistics'].call('PATCH', '/api/orders/staff/orders/' + identifier + '/tracking',
                                     {'carrier':'Test carrier','trackingNumber':'TEST','status':'in_transit','note':''}, expected=409)
             staff['manager'].call('PATCH', '/api/orders/staff/orders/' + identifier, {'status':'review'})
-            staff['manager'].call('PATCH', '/api/orders/staff/orders/' + identifier, {'status':'quoted'}, expected=400)
+            staff['manager'].call('PATCH', '/api/orders/staff/orders/' + identifier, {'status':'quoted'}, expected=403)
             with ThreadPoolExecutor(max_workers=2) as pool:
                 futures = [pool.submit(staff['procurement'].call, 'PATCH', '/api/orders/staff/orders/' + identifier,
                                        {'checks':{'fitment':True, 'stock':True, 'price':True, 'origin':True}}),
@@ -158,9 +158,18 @@ def run(catalog_port, output):
             manager_view = staff['manager'].call('GET', '/api/orders/staff/orders')['orders'][0]
             assert all(manager_view['checks'].get(key) for key in app.CHECK_KEYS)
             assert len(manager_view['history']) >= 3
-            # Internal staff review state is not a sale or ERP document.
-            staff['manager'].call('PATCH', '/api/orders/staff/orders/' + identifier, {'status':'quoted'})
-            staff['manager'].call('PATCH', '/api/orders/staff/orders/' + identifier, {'status':'confirmed'})
+            # Prices below are isolated test inputs, not catalogue or enterprise facts.
+            quote = {'items': [{'product_id': product_id, 'unit_price': '1250.50', 'currency': 'RUB'}
+                               for product_id in ids]}
+            staff['inquiry'].call('PATCH', '/api/orders/staff/orders/' + identifier,
+                                  {'status':'quoted', 'quote': quote})
+            received = customer.call('GET', '/api/orders/orders')['orders'][0]
+            assert received['status'] == 'quoted' and all(line['quoted_unit_price'] == '1250.50' for line in received['items'])
+            accepted = customer.call('POST', '/api/orders/orders/' + identifier + '/accept', {})
+            assert accepted['status'] == 'confirmed'
+            repeated_accept = customer.call('POST', '/api/orders/orders/' + identifier + '/accept', {})
+            assert repeated_accept['unchanged']
+            passed('inquiry_role_quotation_customer_acceptance_and_replay')
             staff['logistics'].call('PATCH', '/api/orders/staff/orders/' + identifier + '/tracking',
                                     {'carrier':'Test carrier','trackingNumber':'TEST','status':'in_transit','note':'Isolated test'})
             passed('role_guards_parallel_checklists_manual_shipment_readback')

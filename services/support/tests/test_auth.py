@@ -43,6 +43,16 @@ class AuthTests(unittest.TestCase):
         data['cookie']=headers['Set-Cookie'].split(';')[0]
         self.assertIn('HttpOnly',headers['Set-Cookie']);self.assertIn('SameSite=Strict',headers['Set-Cookie'])
         return data
+    def test_initial_credentials_are_private_and_kept_on_restart(self):
+        from auth import Auth
+        credential_file = Path(self.tmp.name)/'initial-admin.txt'
+        original = credential_file.read_text()
+        self.assertEqual(credential_file.stat().st_mode & 0o777, 0o600)
+        credential_file.chmod(0o644)  # A previously installed version used its default umask.
+        Auth(self.app)
+        self.assertEqual(credential_file.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(credential_file.read_text(), original)
+        self.login('admin', self.password)
     def test_preview_uses_customer_retrieval_and_permissions(self):
         path = '/api/knowledge/preview'
         question = {'question':'Is this available?'}

@@ -170,6 +170,10 @@ def public_product(p,status,detail=False,compact=False):
                 if evidence:public['source']=evidence
     if not compact and p.get('gallery_match'):result['gallery_match']=copy.deepcopy(p['gallery_match'])
     if compact:
+        # Keep the reviewed fallback queue; only the first image is loaded by the card.
+        # Dropping alternate URLs made a failed primary turn an otherwise covered SKU blank.
+        result['image_fallbacks']=[]
+        seen_photo_urls=set()
         for image in p.get('image_fallbacks',[]):
             if not isinstance(image,dict):continue
             url=image.get('url','')
@@ -180,9 +184,9 @@ def public_product(p,status,detail=False,compact=False):
                 if image['actual_brand']!=p.get('brand') or image['actual_mpn']!=p.get('manufacturer_part_number'):continue
             elif image.get('scope')!='reference' or not image.get('difference_zh') or not image.get('difference_ru'):continue
             public=public_image(image)
-            if public:
-                result['image_fallbacks']=[public]
-                break
+            if public and public['url'] not in seen_photo_urls:
+                seen_photo_urls.add(public['url'])
+                result['image_fallbacks'].append(public)
     elif 'image_fallbacks' in p:result['image_fallbacks']=[v for m in p['image_fallbacks'] if (v:=public_image(m))]
     if p.get('_real_research') and not compact:
         for k in ['inquiry_only','inquiry_unit','quantity_basis','normalized_mpn','application_coverage','oe_coverage','part_class','quality_status','data_verified_at','quality_policy','business_scope','fitment_verification']:

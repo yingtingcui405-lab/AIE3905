@@ -1,6 +1,7 @@
 """Staff accounts and revocable, expiring cookie sessions."""
 import hashlib
 import hmac
+import os
 import re
 import secrets
 import sys
@@ -28,7 +29,10 @@ class Auth:
         if not exists:
             password = secrets.token_urlsafe(24)
             self.create({'username':'admin','password':password,'role':'admin'})
-            (app.data_dir / 'initial-admin.txt').write_text('用户名：admin\n初始密码：'+password+'\n请登录后修改密码，并妥善保管此文件。\n', encoding='utf-8')
+            with os.fdopen(os.open(app.data_dir / 'initial-admin.txt', os.O_CREAT | os.O_TRUNC | os.O_WRONLY, 0o600), 'w', encoding='utf-8') as stream:
+                stream.write('用户名：admin\n初始密码：'+password+'\n请登录后修改密码，并妥善保管此文件。\n')
+        if (app.data_dir / 'initial-admin.txt').exists():
+            (app.data_dir / 'initial-admin.txt').chmod(0o600)
         self.dummy = self.hash_password(secrets.token_urlsafe(24))
 
     def error(self, text, status=400):

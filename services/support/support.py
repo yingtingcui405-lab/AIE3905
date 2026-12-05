@@ -187,7 +187,7 @@ class Support:
                 reply_language = 'zh-CN'
             handoff = re.search(r'\b(?:human agent|live agent|talk to (?:a |an )?(?:human|agent)|refund|complaint|оператор\w*|возврат\w*|жалоб\w*)\b', content, re.I)
             if handoff or any(word in content for word in ('人工', '投诉', '退款')):
-                self.change(sid, 'waiting', '触发人工／投诉／退款关键词', '此问题已进入人工服务队列，请等待客服接入。')
+                self.change(sid, 'waiting', 'keyword', 'queued')
                 return self.get(sid, staff=admin)
             version = thread['version']
             self.pending.add(sid)

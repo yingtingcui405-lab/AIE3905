@@ -88,10 +88,10 @@ class Routes:
                 return self.send(200,self.app.session(match[1]))
             if path.startswith('/assets/modules/support/'):
                 path = '/' + path.removeprefix('/assets/modules/support/')
-            allowed={'/customer-language.js':'customer-language.js','/knowledge':'knowledge.html','/knowledge.js':'knowledge.js','/':'index.html','/index.html':'index.html','/app.js':'app.js','/styles.css':'styles.css','/favicon.svg':'favicon.svg','/customer':'customer.html','/agent':'agent.html','/support.js':'support.js','/support.css':'support.css','/login':'login.html','/accounts':'accounts.html','/auth.js':'auth.js','/shared.js':'shared.js'}
+            allowed={'/parts':'parts.html','/parts.js':'parts.js','/parts.css':'parts.css','/customer-language.js':'customer-language.js','/knowledge':'knowledge.html','/knowledge.js':'knowledge.js','/':'index.html','/index.html':'index.html','/app.js':'app.js','/styles.css':'styles.css','/favicon.svg':'favicon.svg','/customer':'customer.html','/agent':'agent.html','/support.js':'support.js','/support.css':'support.css','/login':'login.html','/accounts':'accounts.html','/auth.js':'auth.js','/shared.js':'shared.js'}
             if path in allowed:
                 f=ROOT/'static'/allowed[path]
-                if path in ('/','/index.html','/agent','/accounts','/knowledge'):
+                if path in ('/','/index.html','/agent','/accounts','/knowledge','/parts'):
                     if not user:f=ROOT/'static'/'login.html'
                     elif path in ('/','/index.html','/accounts') and user['role']!='admin':
                         raise AppError('此页面仅管理员可访问，请前往 /agent 接待顾客。',403,'forbidden')

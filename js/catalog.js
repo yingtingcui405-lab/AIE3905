@@ -198,7 +198,7 @@ function renderRecentlyViewedSafely(){
  });
 }
 function vehicleParams(){const p=new URLSearchParams();vehicleKeys.forEach(k=>{if(state.get(k))p.set(k,state.get(k))});return p}
-function query(){const q=new URLSearchParams(state);q.delete('view');q.delete('id');q.set('compact','1');if(!q.has('sort'))q.set('sort','relevance');if(!q.has('page_size'))q.set('page_size','24');return q}
+function query(){const q=new URLSearchParams(state);q.delete('view');q.delete('id');q.delete('lang');q.set('compact','1');if(!q.has('sort'))q.set('sort','relevance');if(!q.has('page_size'))q.set('page_size','24');return q}
 function push(){history.pushState(null,'',location.pathname+'?'+state.toString())}
 async function vehicleOptions(){const params=vehicleParams();params.set('options_only','1');vehicles=(await G.api('/vehicles',params)).data;renderControls()}
 function bindVehicles(){vehicleKeys.forEach((k,i)=>$('#cat-'+k)?.addEventListener('change',async e=>{e.target.value?state.set(k,e.target.value):state.delete(k);vehicleKeys.slice(i+1).forEach(next=>state.delete(next));state.delete('page');state.delete('fitment_status');push();try{await vehicleOptions();load()}catch(error){showError(error)}}))}

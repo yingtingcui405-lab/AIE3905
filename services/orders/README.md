@@ -6,8 +6,9 @@ This service provides the customer-account, inquiry-review, logistics-demo, and 
 
 | Public path | Purpose |
 |---|---|
-| `/account` | Registration, login, saved addresses, favorites, inquiry draft and inquiry history |
-| `/account?view=inquiry` | Continue the main site's selected products and quantities |
+| `/customer` (`/account` redirects here) | Registration, login, saved addresses, favorites, purchase-request draft and history |
+| `/customer?quote=1` | Import the catalogue basket/inquiry list into the persistent purchase-request draft |
+| `/procurement.html?view=cart` | Review the basket; submit a purchase request or accept a staff quotation |
 | `/staff` | Unified employee entry point |
 | `/staff/orders` | Inquiry, procurement, logistics and manager workspaces |
 | `/account/logistics` | Address/map selection and illustrative route tools |
@@ -32,16 +33,18 @@ Optional configuration:
 | `ORDERS_DB` | `services/orders/state/orders.sqlite3` | SQLite file; unified deployment sets `deployment/state/orders/orders.sqlite3` |
 | `ORDERS_SECURE_COOKIE` | unset | Set to `1` behind HTTPS |
 
-## Inquiry handoff
+## Purchase requests and quotations
 
-1. Product pages and bulk selection retain the original `product_id` and quantity in the main site's inquiry list. The original Catalog preview checks the selection.
-2. Continue inquiry writes `gdstar-rfq-handoff-v1` to localStorage and opens `/account?view=inquiry`. The original list is retained until successful submission.
-3. The account portal retrieves current product details from `/api/catalog`, merges the handoff into a persistent `gdstar-account-draft-v1`, and retains the draft across login/reload. An unavailable item remains in the draft for explicit correction instead of disappearing.
-4. The customer chooses an address and submits. The server reloads every product from Catalog, validates publication and quantity, and records its identity, localized names and inquiry unit. Client-supplied prices and inventory are rejected.
-5. A persistent `requestId` prevents duplicate inquiries on retries; reusing it for different contents returns HTTP 409. The identity and inquiry insert are one database transaction. Requests without a key remain supported for existing clients.
-6. After a successful response the portal removes submitted quantities from the originating main-site list while retaining later-added quantities, and clears the submitted account draft. The same record appears in customer history and authorized staff queues.
+1. Catalogue selections retain the existing `product_id` and quantity in `gd-real-cart` or `gd-real-rfq`. The basket uses the existing Catalog/commerce preview; it does not require an invented price or stock value.
+2. **Submit purchase request** opens `/customer?quote=1#quote-form`. The account page merges the saved selections into `gd-account-rfq-v1`, retrieves current product details from `/api/catalog`, then clears the imported source lists only after successfully saving the merged draft. Login, reload or a failed submission retains the account draft. Unavailable products remain visible for correction.
+3. Address, identifier, note and submission metadata are saved separately in `gd-account-rfq-request-v1`. An unchanged retry reuses its `requestId`, including after a reload. Changing the submitted contents generates a new identifier.
+4. The browser submits `POST /api/orders/rfqs`; the gateway forwards it to the Orders backend's `/api/rfqs`. The server reloads each product from Catalog and validates identity, publication and quantity. Client-supplied prices and stock are rejected. Reusing a request identifier for different contents returns HTTP 409.
+5. A successful response clears the submitted account draft and submission metadata. The record appears in customer history and the authorized staff queue. Procurement/logistics staff complete their checks; the inquiry specialist enters a price and currency for each line and sends the quotation.
+6. The customer adds a quotation to an empty basket. `gd-real-quote-cart-v1` records its order identifier and quoted lines; changing the basket invalidates acceptance until the quotation is added again. Acceptance uses public `POST /api/orders/orders/<id>/accept`, forwarded to backend `/api/orders/<id>/accept`. A failed request remains retryable. Successful acceptance clears the basket and records `confirmed`; repeated acceptance is idempotent.
 
-The preview service's older `/api/commerce` sessions remain separate and are used for selection validation and legacy records. New customer inquiries from the site are submitted to `/api/orders/rfqs`; they are not duplicated into the old commerce store. Existing legacy record URLs remain readable.
+The old `gdstar-rfq-handoff-v1` / `gdstar-account-draft-v1` flow is retired. Do not restore its removed `saveDraft` / `acknowledgeSubmission` calls or mix those keys into the current purchase-list flow. `/procurement.html?view=rfq` now redirects to `/customer?quote=1`.
+
+The preview service's `/api/commerce` sessions remain separate, for selection validation and legacy records. Current purchase requests are saved by Orders, not duplicated into the commerce store. Staff-entered quotation prices are not Catalog prices. Acceptance does not take payment, reserve stock or create ERP sales documents.
 
 ## Accounts and staff
 
@@ -61,7 +64,7 @@ The server independently enforces four roles: inquiry coordination, procurement 
 
 ## Media and language
 
-- Russian-phone-format account registration/sign-in, saved addresses, favorites, and recently viewed Catalog products.
+- International-phone-format account registration/sign-in, saved addresses, favorites, and recently viewed Catalog products; SMS verification is not connected.
 - The storefront basket is imported as a purchase request and submitted to this service; it appears in the shared staff queue without requiring a confirmed price or stock check first.
 - The inquiry role records a price and currency for every line, then sends the verified quotation back to the customer. Customers can move that quotation into the catalogue basket and accept it there to submit an order.
 - Inquiry submission using current Catalog `product_id`, SKU, manufacturer part number and unit; the service revalidates the product server-side and stores no client-supplied price or stock.
@@ -83,9 +86,9 @@ The map uses Esri tiles in the browser and server-side Photon lookup with OpenSt
 - `map_api.py`: external lookup/routing adapters and conservative failure handling.
 - `test_app.py`: isolated HTTP regression tests; Catalog is mocked in these tests and does not constitute live ERP/browser acceptance.
 - `assets/modules/orders/index.html`, `staff.html`, `logistics.html`: customer, staff and map views.
-- `assets/modules/orders/app.js`: same-origin requests, localized views, inquiry draft/handoff and account interactions.
+- `assets/modules/orders/app.js`: customer/staff views, same-origin Orders requests, purchase-list import, persistent draft/submission metadata, quotations, addresses and favorites.
 - `assets/modules/orders/warehouse-locator.js`: interactive map; its API calls use `/api/orders/places` and `/api/orders/routes`.
-- `js/procurement.js`: original selection/preview/compare page and account handoff.
+- `js/procurement.js`: catalogue basket/preview/compare, redirect to purchase-request entry, quoted-basket validation and quotation acceptance through the public gateway.
 
 ```sh
 python -m unittest services.orders.test_app -v

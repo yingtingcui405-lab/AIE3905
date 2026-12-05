@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>配件资料库 · GD-STAR</title>
+<link rel="stylesheet" href="/assets/modules/support/support.css"><link rel="stylesheet" href="/assets/modules/support/parts.css">
+<script src="/assets/modules/support/shared.js" defer></script><script src="/assets/modules/support/parts.js" defer></script></head>
+<body data-mode="parts"><header class="parts-header"><a class="brand" href="/parts" data-route="parts">GD<span>-</span>STAR <b>配件资料库</b></a><nav><a href="/agent" data-route="agent">人工接待</a><a href="/knowledge" data-route="knowledge">客服知识库</a><a id="partsAdmin" href="/" data-route="admin" hidden>管理工作台</a><span id="partsStaff"></span></nav></header>
+<main class="parts-layout"><section class="queue parts-list"><h1>查询配件资料</h1><p class="note">来自已发布商品目录。按完整厂家件号、OE、SKU、名称或品牌检索，资料与实时供货状态分开处理。</p>
+<form id="partsSearch"><label for="partsQuery">件号 / OE / SKU / 名称 / 品牌</label><div class="parts-search-row"><input id="partsQuery" type="search" maxlength="160" placeholder="例如 HU 816 x 或 11427566327"><button class="primary" type="submit">搜索</button></div><label for="partsCategory">品类</label><select id="partsCategory"><option value="">全部品类</option></select></form>
+<div class="parts-sync" id="partsSyncPanel" hidden><button id="partsSync" type="button">同步已发布目录</button><small id="partsSyncStatus" role="status"></small></div>
+<p id="partsStatus" role="status">正在读取…</p><div id="partsResults"></div><div class="parts-pagination"><button id="partsPrevious" type="button" disabled>上一页</button><span id="partsPage"></span><button id="partsNext" type="button" disabled>下一页</button></div></section>
+<section class="queue parts-detail"><div id="partsDetail" class="empty">在左侧搜索并选择一件配件，查看身份、规格、编号、适配条件及来源。</div></section></main></body></html>

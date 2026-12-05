@@ -252,7 +252,8 @@ const customerStrings = {
 const supportedLanguages = ['zh-CN', 'en', 'ru'];
 const languageParam = new URLSearchParams(location.search).get('lang');
 const requestedLanguage = languageParam === 'zh' ? 'zh-CN' : languageParam;
-let customerLanguage = [requestedLanguage, localStorage.getItem('parts-language')].find(value => supportedLanguages.includes(value)) || 'zh-CN';
+const siteLanguage = localStorage.getItem('yx-language') || localStorage.getItem('gd-lang');
+let customerLanguage = [requestedLanguage, siteLanguage === 'zh' ? 'zh-CN' : siteLanguage, localStorage.getItem('parts-language')].find(value => supportedLanguages.includes(value)) || 'zh-CN';
 function customerText(value) {
   if (customerLanguage === 'zh-CN') return value;
   const index = customerLanguage === 'en' ? 0 : 1;
